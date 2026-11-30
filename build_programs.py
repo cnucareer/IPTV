@@ -16,6 +16,7 @@ from datetime import date, timedelta
 from build import DOCS, ROOT, STATE, WEEKDAYS, collect_source, embed_assets, log, qr_svg
 
 OUT = DOCS / "programs"
+POSTERS = OUT / "posters"
 
 
 def sample_items():
@@ -23,10 +24,10 @@ def sample_items():
     d = lambda n: (t + timedelta(days=n)).isoformat()  # noqa: E731
     rows = [
         ("채용설명회", "삼양그룹", "2026년 HR 임원 초청 런치 채용설명회", "12/3(목) 15:00~17:30", "취업강의실1", d(2), "12/31명"),
-        ("취업프로그램", "", "2026학년도 2학기 「CNU 동계 취업에이스+」 취업스터디 모집", "12/28(월) ~ 1/25(월)", "광주캠퍼스 취업강의실2, 온라인(Zoom)", d(0), "20/30명"),
-        ("취업프로그램", "", "2026년 글로컬대학사업 「(특강) 현직자와의 AI 토크토크(3차)」", "12/22(화) 19:00~21:00", "온라인 실시간 강의(ZOOM)", d(20), "1/50명"),
+        ("프로그램", "", "2026학년도 2학기 「CNU 동계 취업에이스+」 취업스터디 모집", "12/28(월) ~ 1/25(월)", "광주캠퍼스 취업강의실2, 온라인(Zoom)", d(0), "20/30명"),
+        ("프로그램", "", "2026년 글로컬대학사업 「(특강) 현직자와의 AI 토크토크(3차)」", "12/22(화) 19:00~21:00", "온라인 실시간 강의(ZOOM)", d(20), "1/50명"),
         ("채용설명회", "조선내화", "2026년 조선내화 채용설명회", "12/9(수) 14:00~15:00", "공과대학 6호관 107호", d(8), "15명 신청"),
-        ("취업프로그램", "", "공무원 온라인 솔루션 수강생 모집[해커스 공무원 공통과목, PSAT 지원]", "12/2(수) ~ 2/28(일)", "자체온라인플랫폼", d(17), "6/57명"),
+        ("프로그램", "", "공무원 온라인 솔루션 수강생 모집[해커스 공무원 공통과목, PSAT 지원]", "12/2(수) ~ 2/28(일)", "자체온라인플랫폼", d(17), "6/57명"),
     ]
     return [dict(category=c, kind="", id=f"s{i}", org=o, title=ti, when=w, place=p, apply_end=ae,
                  apply_start="", status="접수중", seats=s, event_start="", event_end="",
@@ -58,12 +59,24 @@ def main():
         items = sample_items()
     else:
         from collect import programs
-        items, ok, _ = collect_source("programs", lambda: programs.fetch(cfg, STATE))
+        items, ok, _ = collect_source("programs", lambda: programs.fetch(cfg, STATE, POSTERS))
 
     categories = [{"label": b["label"], "color": b.get("color", "#3ec7a5")} for b in cfg["boards"]]
-    items = merge(items, disp.get("max_items", 80), categories)
+    items = merge(items, disp.get("max_items", 40), categories)
+    used = set()
     for x in items:
         x["qr"] = qr_svg(x.get("url"))
+        name = x.get("poster") or ""
+        if name and (POSTERS / name).exists():
+            used.add(name)
+            x["poster"] = f"posters/{name}"
+        else:
+            x["poster"] = ""
+    # 화면에서 빠진 항목의 포스터 파일은 지운다 (저장소 크기 유지)
+    if not args.sample and POSTERS.exists():
+        for f in POSTERS.glob("*.jpg"):
+            if f.name not in used:
+                f.unlink()
 
     today = date.today()
     data = {

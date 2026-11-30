@@ -7,7 +7,7 @@
 import re
 from datetime import date
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 from .common import parse_date
 from .school import SessionExpired, _is_logged_in_board
@@ -85,7 +85,40 @@ def _status_base(status):
     return (status or "").split("(")[0].strip()
 
 
-def fetch(cfg, state_path):
+_POSTER_JS = """() => {
+  let best = null, area = 0;
+  for (const i of document.querySelectorAll('img[src*="byteToImage"]')) {
+    const a = (i.naturalWidth || 0) * (i.naturalHeight || 0);
+    if (a > area) { area = a; best = i.getAttribute('src'); }
+  }
+  return best;
+}"""
+
+
+def _save_poster(page,detail_url, poster_dir, key, max_h):
+    """상세 페이지에서 가장 큰 본문 이미지(포스터)를 받아 poster_dir/<key>.jpg로 저장. 파일 이름 반환, 없으면 ''."""
+    import io
+
+    from PIL import Image
+
+    page.goto(detail_url, referer=detail_url.split("?")[0], wait_until="load", timeout=60000)
+    src = page.evaluate(_POSTER_JS)
+    if not src:
+        return ""
+    # 이미지 주소를 브라우저로 직접 연다 (Playwright API 요청은 학교 인증서 체인을 검증하지 못함)
+    resp = page.goto(urljoin(page.url, src), referer=page.url, wait_until="load", timeout=60000)
+    if resp is None or not resp.ok:
+        return ""
+    img = Image.open(io.BytesIO(resp.body()))
+    img = img.convert("RGB")
+    if img.height > max_h:
+        img = img.resize((round(img.width * max_h / img.height), max_h), Image.LANCZOS)
+    name = f"{key}.jpg"
+    img.save(Path(poster_dir) / name, "JPEG", quality=85, optimize=True)
+    return name
+
+
+def fetch(cfg, state_path, poster_dir=None):
     from playwright.sync_api import sync_playwright
 
     if not Path(state_path).exists():
@@ -148,6 +181,18 @@ def fetch(cfg, state_path):
                         })
                     if not rows or (open_on_page == 0 and page_no > 1):
                         break
+            # 항목마다 상세 페이지의 포스터 이미지를 받아 둔다 (한 화면에 1건씩 크게 보여 줌)
+            if poster_dir:
+                Path(poster_dir).mkdir(parents=True, exist_ok=True)
+                for it in items:
+                    try:
+                        it["poster"] = _save_poster(page, it["url"], poster_dir, it["id"],
+                                                    cfg.get("poster_max_height", 1100))
+                    except Exception as e:  # noqa: BLE001 - 포스터 하나 실패해도 나머지는 계속
+                        # 첫 줄만 출력: Playwright 오류의 'Call log'에는 로그인 쿠키가 들어 있다
+                        msg = str(e).splitlines()[0][:150] if str(e) else ""
+                        print(f"poster 실패 {it['id']}: {type(e).__name__}: {msg}", flush=True)
+                        it["poster"] = ""
             ctx.storage_state(path=str(state_path))
         finally:
             browser.close()

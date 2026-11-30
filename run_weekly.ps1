@@ -22,13 +22,6 @@ function Show-Notice([string]$title, [string]$text) {
 python build.py *>&1 | Tee-Object -FilePath $log
 $code = $LASTEXITCODE
 
-# Second screen: job programs / recruiting info sessions -> docs/programs/
-python build_programs.py *>&1 | Tee-Object -FilePath $log -Append
-$pcode = $LASTEXITCODE
-if ($pcode -eq 2 -and $code -ne 2) {
-    Show-Notice "IPTV programs: school login needed" "School session expired. Run school_login_and_update.bat"
-}
-
 if ($code -eq 1) {
     Show-Notice "IPTV jobs" "Build failed (0 jobs). See $log"
     exit 1
