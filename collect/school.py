@@ -3,9 +3,10 @@
 - 통합인증(SSO)은 자동 입력하지 않는다. login_once.py로 사용자가 직접 로그인해
   저장한 세션(school_state.json)을 재사용한다.
 - 게시판은 주소를 직접 열면(Referer 없음) 첫 화면으로 돌려보내므로 Referer를 붙여 연다.
-- 목록은 '접수중(마감 임박 순) → 마감' 순서라서, '마감' 공고가 나오는 페이지까지만 넘긴다.
+- 게시판(추천/일반/인턴)마다 정렬이 달라서, 진행 중 공고가 없는 페이지가 나올 때까지 넘긴다.
   페이지 이동은 사이트의 uChangePage(n) 함수를 그대로 호출한다.
-- 제목에 인턴/계약직 등 비정규직 키워드가 있으면 제외한다(config의 exclude_keywords).
+- 게시판 이름(label)이 공고의 category가 되어 화면 색 구분에 쓰인다.
+- config의 exclude_keywords에 넣은 단어가 제목에 있으면 제외한다(기본은 비어 있음).
 - 세션이 만료되면 SessionExpired를 던지고, build.py는 학교 공고만 지난번 데이터로 대신한다.
 """
 import re
@@ -29,7 +30,7 @@ _EXTRACT_JS = """
     const cell = i => (i != null && td[i]) ? td[i].textContent.replace(/\\s+/g, ' ').trim() : '';
     if (td.length < 4) continue;
     out.push({seq: cell(cols.seq), company: cell(cols.company), title: cell(cols.title),
-              status: cell(cols.status), deadline: cell(cols.deadline)});
+              status: cell(cols.status), deadline: cell(cols.deadline), notice: cell(cols.notice)});
   }
   return out;
 }
@@ -82,31 +83,37 @@ def fetch(cfg, state_path):
                 if not _is_logged_in_board(page, u.path.lower(), table_id):
                     raise SessionExpired(f"로그인이 풀렸습니다 (이동된 주소: {page.url})")
 
+                board_cols = {**cols, **board.get("columns", {})}
                 for page_no in range(1, cfg.get("max_pages", 8) + 1):
                     if page_no > 1:
                         with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
                             page.evaluate("n => uChangePage(n)", page_no)
                         if not _is_logged_in_board(page, u.path.lower(), table_id):
                             raise SessionExpired(f"페이지 이동 중 로그인이 풀렸습니다 ({page.url})")
-                    rows = page.evaluate(_EXTRACT_JS, [table_id, cols]) or []
-                    reached_closed = False
+                    rows = page.evaluate(_EXTRACT_JS, [table_id, board_cols]) or []
+                    open_on_page = 0
                     for r in rows:
                         if r["status"] in closed:
-                            reached_closed = True
                             continue
+                        open_on_page += 1
                         if not r["title"] or any(k in r["title"] for k in exclude):
+                            continue
+                        # 회사명 없는 고정 공지(예: 취업성공스토리)는 채용공고가 아니므로 제외
+                        if r["notice"] == "Y" and not r["company"].strip():
                             continue
                         company, title = _clean(r["company"], r["title"])
                         detail = f"{url}?Mode=View&Seq={r['seq']}" if r["seq"] else url
                         jobs.append(make_job(
                             source="학교",
+                            category=board.get("label", ""),
                             id=f"jnu-{r['seq'] or r['title']}",
                             company=company,
                             title=title,
                             deadline=parse_date(r["deadline"]),
                             url=detail if cfg.get("link_to_detail", True) else url,
                         ))
-                    if reached_closed or not rows:
+                    # 게시판마다 정렬이 달라서, 진행 중인 공고가 하나도 없는 페이지가 나오면 멈춘다
+                    if not rows or (open_on_page == 0 and page_no > 1):
                         break
             # 세션 쿠키가 갱신됐으면 저장해서 다음 주에 재사용
             ctx.storage_state(path=str(state_path))

@@ -4,7 +4,7 @@
     "school_name": "",
     "cards_per_slide": 4,
     "slide_seconds": 12,
-    "max_jobs": 40
+    "max_jobs": 150
   },
   "work24": {
     "enabled": false,
@@ -26,13 +26,16 @@
     "login_url": "https://portal.jnu.ac.kr/Common/Login/Login.aspx?rdUrl=http://capd.jnu.ac.kr",
     "auth_cookies": ["secUserID", "UserNo"],
     "boards": [
-      { "label": "전남대 일반채용", "url": "https://capd.jnu.ac.kr/RecrProgram/RegProgram3.aspx" }
+      { "label": "추천채용", "color": "#ff5a5a", "url": "https://capd.jnu.ac.kr/RecrProgram/RegProgram2.aspx",
+        "columns": { "notice": 11 } },
+      { "label": "일반채용", "color": "#3ec7a5", "url": "https://capd.jnu.ac.kr/RecrProgram/RegProgram3.aspx" },
+      { "label": "인턴채용", "color": "#5aa2ff", "url": "https://capd.jnu.ac.kr/RecrProgram/RegProgram4.aspx" }
     ],
     "table_id": "ctl00_PageContentPlaceHolder_grvwList",
-    "columns": { "seq": 1, "company": 2, "title": 3, "status": 5, "deadline": 9 },
+    "columns": { "seq": 1, "company": 2, "title": 4, "status": 5, "deadline": 9 },
     "closed_status": ["마감"],
-    "exclude_keywords": ["인턴", "프리랜서", "대체인력", "계약직", "기간제", "아르바이트", "알바", "체험형", "시간제", "파트타임"],
-    "max_pages": 8,
+    "exclude_keywords": [],
+    "max_pages": 12,
     "link_to_detail": true
   }
 }

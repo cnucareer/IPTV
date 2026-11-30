@@ -88,7 +88,17 @@ def qr_svg(url):
     return svg[svg.find("<svg"):]
 
 
-def merge(job_lists, max_jobs):
+def categories_from(cfg):
+    """화면 색 구분/범례용 목록: 학교 게시판들 + 고용24."""
+    cats = []
+    if cfg["school"].get("enabled"):
+        cats += [{"label": b["label"], "color": b.get("color", "#3ec7a5")} for b in cfg["school"]["boards"]]
+    if cfg["work24"].get("enabled"):
+        cats.append({"label": "고용24", "color": cfg["work24"].get("color", "#b48cff")})
+    return cats
+
+
+def merge(job_lists, max_jobs, categories):
     today = date.today().isoformat()
     seen, merged = set(), []
     for jobs in job_lists:
@@ -101,8 +111,10 @@ def merge(job_lists, max_jobs):
                 continue
             seen.add(key)
             merged.append(j)
-    # 학교 공고 우선, 그다음 마감 임박 순, 상시채용(마감일 없음)은 뒤로
-    merged.sort(key=lambda j: (j["source"] != "학교", j.get("deadline") or "9999-12-31"))
+    # 마감 임박 순(상시채용은 뒤로), 같은 날이면 게시판 순서(추천 → 일반 → 인턴 → 고용24)
+    order = {c["label"]: i for i, c in enumerate(categories)}
+    merged.sort(key=lambda j: (j.get("deadline") or "9999-12-31",
+                               order.get(j.get("category") or j["source"], 99)))
     return merged[:max_jobs]
 
 
@@ -131,7 +143,8 @@ def main():
             status["work24"] = {"ok": ok, "error": err}
             lists.append(jobs)
 
-    jobs = merge(lists, cfg["display"].get("max_jobs", 40))
+    categories = categories_from(cfg)
+    jobs = merge(lists, cfg["display"].get("max_jobs", 150), categories)
     for j in jobs:
         j["qr"] = qr_svg(j.get("url"))
 
@@ -142,6 +155,7 @@ def main():
         "school_name": cfg["display"].get("school_name", ""),
         "cards_per_slide": cfg["display"].get("cards_per_slide", 4),
         "slide_seconds": cfg["display"].get("slide_seconds", 12),
+        "categories": categories,
         "jobs": jobs,
     }
 

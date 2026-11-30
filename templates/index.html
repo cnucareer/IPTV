@@ -54,13 +54,13 @@
 <div id="stage">
   <header>
     <h1><small id="school"></small><span id="title">채용공고</span></h1>
-    <div class="meta">업데이트 <b id="updated"></b><br>총 <b id="count">0</b>건 · 정규직</div>
+    <div class="meta">업데이트 <b id="updated"></b><br>총 <b id="count">0</b>건</div>
   </header>
   <div id="grid"></div>
   <div id="empty">이번 주 등록된 채용공고가 없습니다.</div>
   <footer>
     <div>📱 QR코드를 찍으면 상세 공고를 볼 수 있어요
-      <span class="legend"><i style="background:var(--school)"></i>학교 공고 <span id="lg24"><i style="background:var(--w24)"></i>고용24</span></span></div>
+      <span class="legend" id="legend"></span></div>
     <div id="dots"></div>
   </footer>
 </div>
@@ -90,15 +90,23 @@ function dday(deadline) {
   return { text: n === 0 ? 'D-DAY' : (n > 0 ? 'D-' + n : '마감'), urgent: n <= 3 };
 }
 
+/* 게시판(추천/일반/인턴) → 색 */
+function catOf(j) { return j.category || j.source; }
+function colorOf(j) {
+  var cats = DATA.categories || [], c = catOf(j);
+  for (var i = 0; i < cats.length; i++) if (cats[i].label === c) return cats[i].color;
+  return j.source === '학교' ? '#3ec7a5' : '#5aa2ff';
+}
+
 function card(j) {
-  var d = dday(j.deadline);
+  var d = dday(j.deadline), col = colorOf(j);
   var det = [];
   if (j.region) det.push('📍 ' + esc(j.region));
   if (j.salary) det.push('💰 ' + esc(j.salary));
   if (j.education) det.push('🎓 ' + esc(j.education));
   if (j.career) det.push(esc(j.career));
-  return '<div class="card' + (j.source === '학교' ? ' school' : '') + '"><div class="info">' +
-    '<div class="tags"><span class="tag src">' + esc(j.source === '학교' ? '학교 공고' : '고용24') + '</span>' +
+  return '<div class="card" style="border-left-color:' + esc(col) + '"><div class="info">' +
+    '<div class="tags"><span class="tag src" style="background:' + esc(col) + '">' + esc(catOf(j)) + '</span>' +
     '<span class="tag dday' + (d.urgent ? ' urgent' : '') + '">' + d.text + '</span>' +
     (j.deadline ? '<span style="color:var(--muted)">~' + esc(j.deadline.slice(5).replace('-', '/')) + '</span>' : '') + '</div>' +
     '<div class="company">' + esc(j.company || ' ') + '</div>' +
@@ -141,9 +149,11 @@ function apply(d) {
   document.getElementById('title').innerHTML = esc(d.title);
   document.getElementById('school').innerHTML = esc(d.school_name);
   document.getElementById('updated').innerHTML = esc(d.updated);
-  var has24 = false;
-  for (var i = 0; i < d.jobs.length; i++) if (d.jobs[i].source !== '학교') has24 = true;
-  document.getElementById('lg24').style.display = has24 ? '' : 'none';
+  var lg = '', cats = d.categories || [];
+  for (var i = 0; i < cats.length; i++) {
+    lg += '<i style="background:' + esc(cats[i].color) + '"></i>' + esc(cats[i].label) + ' ';
+  }
+  document.getElementById('legend').innerHTML = lg;
   document.getElementById('count').innerHTML = d.jobs.length;
   page = 0; render();
   clearInterval(timer);

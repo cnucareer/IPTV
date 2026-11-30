@@ -3,7 +3,7 @@ import re
 from datetime import date
 
 # 모든 수집기는 아래 키를 가진 dict 리스트를 반환한다.
-JOB_KEYS = ("source", "id", "company", "title", "region", "salary",
+JOB_KEYS = ("source", "category", "id", "company", "title", "region", "salary",
             "education", "career", "deadline", "url")
 
 
