@@ -5,6 +5,7 @@ Set-Location -Path $PSScriptRoot
 New-Item -ItemType Directory -Force -Path "logs" | Out-Null
 $log = Join-Path "logs" ("run_" + (Get-Date -Format "yyyyMMdd_HHmm") + ".log")
 $env:PYTHONIOENCODING = "utf-8"
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8  # python output -> readable Korean in logs
 
 function Show-Notice([string]$title, [string]$text) {
     try {
