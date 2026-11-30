@@ -6,64 +6,60 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>채용공고 사이니지</title>
 <!--
-  겨울 테마 (IPTV 템플릿.pptx 4번 슬라이드 기반). 그림은 docs/assets 에 있음.
-  IPTV/사이니지 플레이어가 인터넷 익스플로러(IE11) 엔진을 쓰므로
+  크리스마스 테마 ('제목 없는 디자인.pptx' 2번 슬라이드 기반). 그림은 docs/assets 에 있고
+  build.py가 html 안에 직접 넣는다(data URI).
+  IPTV 플레이어가 인터넷 익스플로러(IE11) 엔진을 쓰므로
   CSS 변수, flex, background-size, 이모지, ES6 문법을 쓰지 않는다. 색은 모두 직접 지정.
+  배경 #02361C / 크림 #FDDEBC / 카드 #FFF6E8 / 빨강 #AE0F14 / 분홍 #EBA9AE
 -->
 <style>
-  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #2e70f4; overflow: hidden; }
-  body { font-family: "Malgun Gothic", "맑은 고딕", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #ffffff; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #02361c; overflow: hidden; }
+  body { font-family: "Malgun Gothic", "맑은 고딕", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #fddebc; }
   /* 1920x1080 기준으로 그리고 화면 크기에 맞춰 확대/축소 */
   #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; margin: -540px 0 0 -960px;
-           background: #2e70f4; overflow: hidden;
+           background: #02361c; overflow: hidden;
            -ms-transform-origin: 50% 50%; -webkit-transform-origin: 50% 50%; transform-origin: 50% 50%; }
   .deco { position: absolute; display: block; border: 0; }
 
-  #head { position: absolute; left: 0; right: 0; top: 120px; text-align: center; }
-  #head h1 { margin: 0; font-size: 76px; font-weight: bold; letter-spacing: -1px; color: #ffffff;
-             text-shadow: 0 4px 12px rgba(10, 30, 110, 0.55); }
-  #head h1 small { display: block; font-size: 30px; color: #fff3b0; letter-spacing: 0; margin-bottom: 6px; }
-  #meta { margin-top: 8px; font-size: 28px; color: #dce8ff; }
-  #meta b { color: #ffffff; }
+  #head { position: absolute; left: 0; right: 0; top: 140px; text-align: center; }
+  #head h1 { margin: 0; font-size: 70px; font-weight: bold; letter-spacing: 2px; color: #fddebc; }
+  #head h1 small { display: block; font-size: 28px; color: #eba9ae; letter-spacing: 0; margin-bottom: 4px; }
+  #meta { margin-top: 6px; font-size: 26px; color: #d9c4a3; }
+  #meta b { color: #fddebc; }
 
-  .card { position: absolute; width: 800px; height: 240px; }
-  .card .frame { position: absolute; left: 0; top: 0; width: 800px; height: 240px; border: 0; }
-  .card .info { position: absolute; left: 40px; top: 26px; width: 520px; height: 190px; overflow: hidden; }
-  .tags { font-size: 23px; height: 38px; white-space: nowrap; }
-  .tag { display: inline-block; padding: 2px 14px; border-radius: 8px; margin-right: 10px; font-weight: bold;
-         background: #3ec7a5; color: #0b1d4f; border: 2px solid #ffffff; }
-  .tag.dday { background: #1b2d8a; color: #ffd84d; border-color: #ffd84d; }
-  .tag.dday.urgent { color: #ff8a80; border-color: #ff8a80; }
-  .until { color: #dce8ff; }
-  .company { margin-top: 10px; font-size: 28px; color: #dce8ff; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .title { margin-top: 4px; font-size: 36px; font-weight: bold; line-height: 1.22; height: 88px; overflow: hidden; color: #ffffff; }
-  .title.one { height: 44px; white-space: nowrap; text-overflow: ellipsis; }
-  .details { margin-top: 6px; font-size: 24px; color: #dce8ff; white-space: nowrap; overflow: hidden; }
-  .details span { margin-right: 22px; }
-  .qr { position: absolute; right: 34px; top: 24px; width: 172px; text-align: center; font-size: 18px; color: #ffffff; }
-  .qr .box { width: 172px; height: 172px; background: #ffffff; border-radius: 12px; padding: 8px; margin-bottom: 4px;
+  .card { position: absolute; width: 800px; height: 220px; background: #fff6e8; border-radius: 26px; overflow: hidden; }
+  .card .info { position: absolute; left: 36px; top: 24px; width: 540px; height: 180px; overflow: hidden; }
+  .tags { font-size: 22px; height: 36px; white-space: nowrap; }
+  .tag { display: inline-block; padding: 2px 14px; border-radius: 18px; margin-right: 10px; font-weight: bold;
+         background: #3ec7a5; color: #ffffff; border: 2px solid transparent; }
+  .tag.dday { background: #fff6e8; color: #02361c; border-color: #02361c; }
+  .tag.dday.urgent { color: #ae0f14; border-color: #ae0f14; }
+  .until { color: #8a6d4a; }
+  .company { margin-top: 8px; font-size: 26px; color: #8a6d4a; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title { margin-top: 2px; font-size: 34px; font-weight: bold; line-height: 1.22; height: 84px; overflow: hidden; color: #02361c; }
+  .title.one { height: 42px; white-space: nowrap; text-overflow: ellipsis; }
+  .details { margin-top: 4px; font-size: 22px; color: #8a6d4a; white-space: nowrap; overflow: hidden; }
+  .details span { margin-right: 20px; }
+  .qr { position: absolute; right: 30px; top: 18px; width: 160px; text-align: center; font-size: 17px; color: #8a6d4a; font-weight: bold; }
+  .qr .box { width: 160px; height: 160px; background: #ffffff; border: 2px solid #ead7bb; border-radius: 14px; padding: 8px; margin-bottom: 2px;
              -moz-box-sizing: border-box; box-sizing: border-box; }
-  .qr svg { display: block; width: 156px; height: 156px; }
+  .qr svg { display: block; width: 140px; height: 140px; }
 
-  #foot { position: absolute; left: 0; right: 0; top: 870px; text-align: center; }
-  #foot .notice { display: inline-block; padding: 8px 26px; border-radius: 12px; background: #ffd84d; color: #0b1d4f;
-                  font-weight: bold; font-size: 32px; border: 3px solid #ffffff; }
-  #foot .sub { margin-top: 16px; font-size: 26px; color: #ffffff; white-space: nowrap; }
-  #legend i { display: inline-block; width: 22px; height: 22px; border-radius: 5px; border: 2px solid #ffffff; vertical-align: middle; margin: 0 8px 0 20px; }
+  #foot { position: absolute; left: 0; right: 0; top: 800px; text-align: center; }
+  #foot .notice { display: inline-block; padding: 10px 34px; border-radius: 30px; background: #ae0f14; color: #fddebc;
+                  font-weight: bold; font-size: 32px; }
+  #foot .sub { margin-top: 18px; font-size: 25px; color: #fddebc; white-space: nowrap; }
+  #legend i { display: inline-block; width: 22px; height: 22px; border-radius: 11px; vertical-align: middle; margin: 0 8px 0 20px; }
   #dots { display: inline-block; margin-left: 30px; }
-  #dots span { display: inline-block; width: 16px; height: 16px; border-radius: 8px; background: #8fb4ff; margin-left: 10px; vertical-align: middle; }
-  #dots span.on { background: #ffd84d; }
-  #empty { display: none; position: absolute; left: 0; right: 0; top: 520px; font-size: 52px; text-align: center; color: #ffffff; }
+  #dots span { display: inline-block; width: 14px; height: 14px; border-radius: 7px; background: #3f6b52; margin-left: 9px; vertical-align: middle; }
+  #dots span.on { background: #f5c14b; }
+  #empty { display: none; position: absolute; left: 0; right: 0; top: 480px; font-size: 52px; text-align: center; color: #fddebc; }
 </style>
 </head>
 <body>
 <div id="stage">
   <img class="deco" src="assets/bg.jpg" style="left:0;top:0;width:1920px;height:1080px" alt="">
-  <img class="deco" src="assets/ornament.png" style="left:816px;top:0;width:289px;height:111px" alt="">
-  <img class="deco" src="assets/snowflake.png" style="left:1732px;top:60px;width:108px;height:124px" alt="">
-  <img class="deco" src="assets/sparkle.png" style="left:88px;top:150px;width:61px;height:75px" alt="">
-  <img class="deco" src="assets/houses.png" style="left:-37px;top:780px;width:558px;height:418px" alt="">
-  <img class="deco" src="assets/trees.png" style="left:1250px;top:740px;width:861px;height:485px" alt="">
+  <img class="deco" src="assets/reindeer.png" style="left:46px;top:800px;width:190px;height:234px" alt="">
 
   <div id="head">
     <h1><small id="school"></small><span id="title">채용공고</span></h1>
@@ -80,8 +76,8 @@
 /* 구형 사이니지(IE11 등) 호환을 위해 ES5만 사용 */
 var DATA = /*__DATA__*/null;
 var page = 0, timer = null;
-/* 카드 4칸 위치 (PPT 4번 슬라이드 배치를 따름) */
-var SLOTS = [[130, 300], [990, 300], [130, 570], [990, 570]];
+/* 카드 4칸 위치 (2 x 2) */
+var SLOTS = [[130, 300], [990, 300], [130, 540], [990, 540]];
 
 function fit() {
   var w = window.innerWidth || document.documentElement.clientWidth;
@@ -122,7 +118,6 @@ function card(j, slot) {
   if (j.education) det.push('학력 ' + esc(j.education));
   if (j.career) det.push(esc(j.career));
   return '<div class="card" style="left:' + slot[0] + 'px;top:' + slot[1] + 'px">' +
-    '<img class="frame" src="assets/frame.png" alt="">' +
     '<div class="info">' +
     '<div class="tags"><span class="tag" style="background:' + col + '">' + esc(catOf(j)) + '</span>' +
     '<span class="tag dday' + (d.urgent ? ' urgent' : '') + '">' + d.text + '</span>' +

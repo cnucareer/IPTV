@@ -26,10 +26,10 @@
     "login_url": "https://portal.jnu.ac.kr/Common/Login/Login.aspx?rdUrl=http://capd.jnu.ac.kr",
     "auth_cookies": ["secUserID", "UserNo"],
     "boards": [
-      { "label": "추천채용", "color": "#ff5a5a", "url": "https://capd.jnu.ac.kr/RecrProgram/RegProgram2.aspx",
+      { "label": "추천채용", "color": "#d42a2f", "url": "https://capd.jnu.ac.kr/RecrProgram/RegProgram2.aspx",
         "columns": { "notice": 11 } },
-      { "label": "일반채용", "color": "#3ec7a5", "url": "https://capd.jnu.ac.kr/RecrProgram/RegProgram3.aspx" },
-      { "label": "인턴채용", "color": "#5aa2ff", "url": "https://capd.jnu.ac.kr/RecrProgram/RegProgram4.aspx" }
+      { "label": "일반채용", "color": "#1e8c4e", "url": "https://capd.jnu.ac.kr/RecrProgram/RegProgram3.aspx" },
+      { "label": "인턴채용", "color": "#2f6fd6", "url": "https://capd.jnu.ac.kr/RecrProgram/RegProgram4.aspx" }
     ],
     "table_id": "ctl00_PageContentPlaceHolder_grvwList",
     "columns": { "seq": 1, "company": 2, "title": 4, "status": 5, "deadline": 9 },
