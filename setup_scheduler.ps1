@@ -1,5 +1,5 @@
 # Registers the scheduled tasks (runs as soon as possible if the PC was off at the scheduled time):
-#   IPTV Jobs Weekly Update    - job postings,            Fridays 07:00   (run_weekly.ps1)
+#   IPTV Jobs Weekly Update    - job postings,            Mon-Fri 09:30   (run_weekly.ps1)
 #   IPTV Programs Daily Update - programs/info sessions,  Mon-Fri 09:00   (run_programs.ps1)
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1)
@@ -15,7 +15,7 @@ function Register-IptvTask([string]$name, [string]$file, $trigger, [string]$desc
 }
 
 Register-IptvTask "IPTV Jobs Weekly Update" "run_weekly.ps1" `
-    (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Friday -At 7:00am) `
+    (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Tuesday, Wednesday, Thursday, Friday -At 9:30am) `
     "Collect job postings and update the IPTV page"
 Register-IptvTask "IPTV Programs Daily Update" "run_programs.ps1" `
     (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Tuesday, Wednesday, Thursday, Friday -At 9:00am) `
