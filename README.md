@@ -1,0 +1,43 @@
+# IPTV 채용공고 사이니지
+
+매주 금요일 07:00에 고용24(정규직)와 학교 채용게시판 공고를 모아 16:9 슬라이드 웹페이지를 만들고 GitHub Pages에 올립니다.
+IPTV에는 GitHub Pages 주소 하나만 등록해 두면 됩니다. PC는 업데이트할 때만 켜져 있으면 돼요.
+
+## 처음 한 번만 하는 설정
+
+1. **패키지 설치**
+   ```powershell
+   python -m pip install -r requirements.txt
+   python -m playwright install chromium
+   ```
+2. **고용24 인증키** — work24.go.kr 로그인 → OPEN-API → 서비스 신청(채용정보). 받은 키를 `.env.example`을 복사한 `.env`에 넣습니다.
+3. **학교 게시판 설정** — 전남대 취업진로포털 일반채용(`RegProgram3.aspx`)이 이미 들어 있어요.
+   추천채용(`RegProgram2.aspx`) 등을 더 넣으려면 `config.json`의 `school.boards`에 한 줄 추가하세요(같은 화면 구조일 때).
+   제목에 `exclude_keywords`(인턴·계약직 등)가 들어간 공고는 정규직이 아니라고 보고 뺍니다.
+4. **학교 로그인** — `school_login_and_update.bat`을 더블클릭 → 열린 창에서 통합인증으로 직접 로그인 → 위쪽에 '로그아웃'이 보이면 콘솔에서 Enter.
+   로그인 세션은 `school_state.json`에 저장됩니다. 이 파일이 있으면 그 계정으로 포털에 들어갈 수 있으니 다른 곳에 복사하지 마세요.
+   관리자 권한이 없는 일반 계정으로 로그인하는 것을 권장합니다.
+5. **GitHub Pages**
+   - Git for Windows를 설치하고, GitHub에 저장소를 하나 만듭니다.
+   - 이 폴더의 PowerShell에서 `./publish_setup.ps1 https://github.com/<아이디>/<저장소>.git` 실행 (처음 한 번 GitHub 로그인 창이 뜹니다).
+   - 저장소 Settings → Pages → Branch: `main`, 폴더 `/docs`.
+   - 생성된 주소(`https://<아이디>.github.io/<저장소>/`)를 IPTV에 등록합니다.
+6. **자동 실행 등록** — PowerShell에서 `./setup_scheduler.ps1` 실행.
+
+## 평소 운영
+
+- 금요일에 PC가 꺼져 있었다면 다음에 켤 때 자동으로 실행됩니다.
+- "school login needed" 알림이 뜨면 `school_login_and_update.bat`을 실행해 다시 로그인하세요.
+  그 전까지는 고용24 공고와 지난번 학교 공고(마감 안 지난 것)로 송출됩니다.
+- 수집이 실패해도 지난번 데이터로 송출하고, 로그는 `logs/`에 남습니다.
+- 화면만 미리 보기: `python build.py --sample` 후 `docs/index.html` 열기.
+
+## 설정 (`config.json`)
+
+| 항목 | 설명 |
+|---|---|
+| `display.cards_per_slide` / `slide_seconds` | 한 화면 공고 수, 넘김 간격(초) |
+| `display.school_name` | 제목 위에 표시할 학교 이름 |
+| `work24.extra_params.region` 등 | 지역/직종 필터(고용24 코드값) |
+| `work24.regular_emp_codes` | 정규직으로 인정할 고용형태 코드 |
+| `school.link_to_detail` | `false`면 QR이 학교 게시판 주소로 연결(상세는 로그인 필요) |

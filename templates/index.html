@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>채용공고 사이니지</title>
+<style>
+  :root {
+    --bg: #0e1726; --panel: #17233a; --line: #263552;
+    --text: #f4f6fb; --muted: #a9b4c8; --accent: #ffcc33;
+    --school: #3ec7a5; --w24: #5aa2ff; --urgent: #ff6b5e;
+  }
+  html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
+  body { font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: var(--text); }
+  /* 1920x1080 기준으로 그리고 화면 크기에 맞춰 확대/축소 */
+  #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
+           margin: -540px 0 0 -960px; transform-origin: 50% 50%; }
+  header { height: 150px; padding: 0 80px; display: flex; align-items: center; justify-content: space-between;
+           border-bottom: 3px solid var(--line); }
+  header h1 { margin: 0; font-size: 72px; font-weight: 800; letter-spacing: -1px; }
+  header h1 small { display: block; font-size: 30px; font-weight: 600; color: var(--accent); letter-spacing: 0; margin-bottom: 4px; }
+  .meta { text-align: right; font-size: 30px; color: var(--muted); line-height: 1.5; }
+  .meta b { color: var(--text); }
+  #grid { height: 790px; padding: 40px 80px 0; box-sizing: border-box; display: flex; flex-wrap: wrap;
+          justify-content: space-between; align-content: flex-start; }
+  .card { width: 860px; height: 350px; margin-bottom: 40px; box-sizing: border-box; padding: 34px 38px;
+          background: var(--panel); border-radius: 22px; border-left: 14px solid var(--w24);
+          display: flex; justify-content: space-between; }
+  .card.school { border-left-color: var(--school); }
+  .info { flex: 1; min-width: 0; padding-right: 24px; display: flex; flex-direction: column; }
+  .tags { font-size: 24px; margin-bottom: 14px; }
+  .tag { display: inline-block; padding: 4px 14px; border-radius: 8px; margin-right: 10px; font-weight: 700;
+         background: var(--w24); color: #08142a; }
+  .school .tag.src { background: var(--school); }
+  .tag.dday { background: transparent; color: var(--accent); border: 2px solid var(--accent); }
+  .tag.dday.urgent { color: var(--urgent); border-color: var(--urgent); }
+  .company { font-size: 32px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title { font-size: 44px; font-weight: 800; line-height: 1.25; margin: 6px 0 auto; max-height: 112px; overflow: hidden; }
+  .details { font-size: 27px; color: var(--muted); line-height: 1.45; max-height: 80px; overflow: hidden; }
+  .details span { display: inline-block; white-space: nowrap; margin-right: 22px; }
+  .qr { width: 190px; flex: none; text-align: center; font-size: 20px; color: var(--muted); }
+  .qr .box { width: 190px; height: 190px; background: #fff; border-radius: 12px; padding: 10px; box-sizing: border-box; margin-bottom: 8px; }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  footer { height: 140px; padding: 0 80px; display: flex; align-items: center; justify-content: space-between;
+           font-size: 28px; color: var(--muted); }
+  #dots span { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: var(--line); margin-left: 12px; }
+  #dots span.on { background: var(--accent); }
+  .legend i { display: inline-block; width: 22px; height: 22px; border-radius: 5px; vertical-align: -3px; margin: 0 8px 0 24px; }
+  #empty { display: none; font-size: 52px; text-align: center; padding-top: 260px; color: var(--muted); }
+  #grid.fade { opacity: 0; } #grid { transition: opacity .5s; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <header>
+    <h1><small id="school"></small><span id="title">채용공고</span></h1>
+    <div class="meta">업데이트 <b id="updated"></b><br>총 <b id="count">0</b>건 · 정규직</div>
+  </header>
+  <div id="grid"></div>
+  <div id="empty">이번 주 등록된 채용공고가 없습니다.</div>
+  <footer>
+    <div>📱 QR코드를 찍으면 상세 공고를 볼 수 있어요
+      <span class="legend"><i style="background:var(--school)"></i>학교 공고 <span id="lg24"><i style="background:var(--w24)"></i>고용24</span></span></div>
+    <div id="dots"></div>
+  </footer>
+</div>
+<script>
+/* 구형 사이니지 브라우저 호환을 위해 ES5만 사용 */
+var DATA = /*__DATA__*/null;
+var page = 0, timer = null;
+
+function fit() {
+  var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+  var st = document.getElementById('stage').style;
+  st.transform = st.webkitTransform = 'scale(' + s + ')';
+}
+
+function esc(t) {
+  return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+  });
+}
+
+function dday(deadline) {
+  if (!deadline) return { text: '상시채용', urgent: false };
+  var p = deadline.split('-');
+  var end = new Date(+p[0], +p[1] - 1, +p[2]);
+  var now = new Date(); now.setHours(0, 0, 0, 0);
+  var n = Math.round((end - now) / 86400000);
+  return { text: n === 0 ? 'D-DAY' : (n > 0 ? 'D-' + n : '마감'), urgent: n <= 3 };
+}
+
+function card(j) {
+  var d = dday(j.deadline);
+  var det = [];
+  if (j.region) det.push('📍 ' + esc(j.region));
+  if (j.salary) det.push('💰 ' + esc(j.salary));
+  if (j.education) det.push('🎓 ' + esc(j.education));
+  if (j.career) det.push(esc(j.career));
+  return '<div class="card' + (j.source === '학교' ? ' school' : '') + '"><div class="info">' +
+    '<div class="tags"><span class="tag src">' + esc(j.source === '학교' ? '학교 공고' : '고용24') + '</span>' +
+    '<span class="tag dday' + (d.urgent ? ' urgent' : '') + '">' + d.text + '</span>' +
+    (j.deadline ? '<span style="color:var(--muted)">~' + esc(j.deadline.slice(5).replace('-', '/')) + '</span>' : '') + '</div>' +
+    '<div class="company">' + esc(j.company || ' ') + '</div>' +
+    '<div class="title">' + esc(j.title) + '</div>' +
+    '<div class="details"><span>' + det.join('</span><span>') + '</span></div></div>' +
+    (j.qr ? '<div class="qr"><div class="box">' + j.qr + '</div>상세보기</div>' : '') +
+    '</div>';
+}
+
+/* 주중에 마감된 공고는 화면에서 빼기 */
+function liveJobs() {
+  var out = [];
+  for (var i = 0; i < DATA.jobs.length; i++) {
+    if (!DATA.jobs[i].deadline || dday(DATA.jobs[i].deadline).text !== '마감') out.push(DATA.jobs[i]);
+  }
+  return out;
+}
+
+function render() {
+  var jobs = liveJobs(), per = DATA.cards_per_slide || 4;
+  document.getElementById('count').innerHTML = jobs.length;
+  var pages = Math.max(1, Math.ceil(jobs.length / per));
+  if (page >= pages) page = 0;
+  var grid = document.getElementById('grid');
+  document.getElementById('empty').style.display = jobs.length ? 'none' : 'block';
+  grid.className = 'fade';
+  setTimeout(function () {
+    var html = '';
+    for (var i = page * per; i < Math.min(jobs.length, (page + 1) * per); i++) html += card(jobs[i]);
+    grid.innerHTML = html;
+    grid.className = '';
+  }, jobs.length ? 500 : 0);
+  var dots = '';
+  if (pages > 1) for (var k = 0; k < pages; k++) dots += '<span' + (k === page ? ' class="on"' : '') + '></span>';
+  document.getElementById('dots').innerHTML = dots + (pages > 1 ? ' &nbsp;' + (page + 1) + ' / ' + pages : '');
+}
+
+function apply(d) {
+  DATA = d;
+  document.getElementById('title').innerHTML = esc(d.title);
+  document.getElementById('school').innerHTML = esc(d.school_name);
+  document.getElementById('updated').innerHTML = esc(d.updated);
+  var has24 = false;
+  for (var i = 0; i < d.jobs.length; i++) if (d.jobs[i].source !== '학교') has24 = true;
+  document.getElementById('lg24').style.display = has24 ? '' : 'none';
+  document.getElementById('count').innerHTML = d.jobs.length;
+  page = 0; render();
+  clearInterval(timer);
+  timer = setInterval(function () { page++; render(); }, (d.slide_seconds || 12) * 1000);
+}
+
+/* 1시간마다 새 jobs.json을 확인. 실패하면(오프라인 등) 지금 화면 유지 */
+function refresh() {
+  try {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'jobs.json?t=' + Date.now(), true);
+    x.onload = function () {
+      if (x.status !== 200) return;
+      try { var d = JSON.parse(x.responseText); if (d.updated !== DATA.updated) apply(d); } catch (e) {}
+    };
+    x.send();
+  } catch (e) {}
+}
+
+window.onresize = fit;
+fit();
+apply(DATA || { jobs: [], updated: '-', title: '채용공고' });
+setInterval(refresh, 3600 * 1000);
+/* 메모리 누수 방지용 하루 1회 새로고침 */
+setTimeout(function () { location.reload(); }, 24 * 3600 * 1000);
+</script>
+</body>
+</html>

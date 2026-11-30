@@ -1,0 +1,38 @@
+{
+  "display": {
+    "title": "이번 주 채용공고",
+    "school_name": "",
+    "cards_per_slide": 4,
+    "slide_seconds": 12,
+    "max_jobs": 40
+  },
+  "work24": {
+    "enabled": false,
+    "base_url": "https://www.work24.go.kr/cm/openApi/call/wk/callOpenApiSvcInfo210L01.do",
+    "page_size": 100,
+    "max_pages": 3,
+    "regular_emp_codes": ["4"],
+    "extra_params": {
+      "empTp": "4",
+      "region": "",
+      "occupation": "",
+      "education": "",
+      "career": ""
+    }
+  },
+  "school": {
+    "enabled": true,
+    "site": "https://capd.jnu.ac.kr",
+    "login_url": "https://portal.jnu.ac.kr/Common/Login/Login.aspx?rdUrl=http://capd.jnu.ac.kr",
+    "auth_cookies": ["secUserID", "UserNo"],
+    "boards": [
+      { "label": "전남대 일반채용", "url": "https://capd.jnu.ac.kr/RecrProgram/RegProgram3.aspx" }
+    ],
+    "table_id": "ctl00_PageContentPlaceHolder_grvwList",
+    "columns": { "seq": 1, "company": 2, "title": 3, "status": 5, "deadline": 9 },
+    "closed_status": ["마감"],
+    "exclude_keywords": ["인턴", "프리랜서", "대체인력", "계약직", "기간제", "아르바이트", "알바", "체험형", "시간제", "파트타임"],
+    "max_pages": 8,
+    "link_to_detail": true
+  }
+}

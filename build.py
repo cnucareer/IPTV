@@ -1,0 +1,167 @@
+"""채용공고 수집 → 합치기 → docs/index.html, docs/jobs.json 생성.
+
+사용법:
+  python build.py           # 실제 수집
+  python build.py --sample  # 예시 데이터로 화면만 확인
+
+종료 코드: 0 정상, 1 공고 0건(실패),
+          2 학교 수집 실패(세션 만료 등 → 지난번 학교 공고 사용), 3 고용24 수집 실패(지난번 데이터 사용)
+"""
+import argparse
+import io
+import json
+import os
+import sys
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+DOCS = ROOT / "docs"
+CACHE = ROOT / "cache"
+STATE = ROOT / "school_state.json"
+WEEKDAYS = "월화수목금토일"
+
+
+def load_env():
+    env_file = ROOT / ".env"
+    if env_file.exists():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip())
+
+
+def log(msg):
+    print(f"[{datetime.now():%H:%M:%S}] {msg}", flush=True)
+
+
+def collect_source(name, fn):
+    """수집에 성공하면 캐시에 저장, 실패하면 지난번 캐시를 쓴다. (jobs, ok, error)"""
+    CACHE.mkdir(exist_ok=True)
+    cache_file = CACHE / f"{name}.json"
+    try:
+        jobs = fn()
+        cache_file.write_text(json.dumps(jobs, ensure_ascii=False, indent=1), encoding="utf-8")
+        log(f"{name}: {len(jobs)}건 수집")
+        return jobs, True, ""
+    except Exception as e:  # noqa: BLE001 - 어떤 오류든 송출은 계속되어야 함
+        log(f"{name}: 수집 실패 → {type(e).__name__}: {e}")
+        if cache_file.exists():
+            jobs = json.loads(cache_file.read_text(encoding="utf-8"))
+            log(f"{name}: 지난번 데이터 {len(jobs)}건 사용")
+            return jobs, False, str(e)
+        return [], False, str(e)
+
+
+def sample_jobs():
+    today = date.today()
+    d = lambda n: (today + timedelta(days=n)).isoformat()  # noqa: E731
+    rows = [
+        ("고용24", "(주)한빛정밀", "CNC 가공 생산직 신입 채용", "경기 화성시", "월 280만원", "고졸", "신입", d(3)),
+        ("고용24", "대성전기(주)", "전기설비 유지보수 기능직", "서울 구로구", "연 3,400만원", "고졸", "신입/경력", d(9)),
+        ("학교", "현대모비스 협력사", "2026 고졸 공채 (학교 추천)", "", "", "", "", d(5)),
+        ("고용24", "그린푸드시스템", "단체급식 조리원 정규직", "인천 남동구", "월 260만원", "학력무관", "관계없음", ""),
+        ("고용24", "(주)스마트로지스", "물류센터 관리직 신입", "경기 이천시", "연 3,100만원", "고졸", "신입", d(14)),
+        ("고용24", "새한IT", "IT 헬프데스크 엔지니어", "서울 금천구", "월 300만원", "전문대졸", "신입", d(20)),
+        ("학교", "삼성전자 협력사", "반도체 장비 오퍼레이터 (학교 공고)", "", "", "", "", d(2)),
+        ("고용24", "동아오토텍", "자동차 정비사 정규직", "경기 수원시", "월 290만원", "고졸", "경력 1년", d(11)),
+        ("고용24", "(주)미래건설", "건축 현장 관리 보조", "경기 평택시", "연 3,300만원", "고졸", "신입", d(6)),
+    ]
+    return [dict(source=s, id=f"s{i}", company=c, title=t, region=r, salary=sa,
+                 education=e, career=ca, deadline=dl, url="https://www.work24.go.kr/")
+            for i, (s, c, t, r, sa, e, ca, dl) in enumerate(rows)]
+
+
+def qr_svg(url):
+    if not url:
+        return ""
+    try:
+        import qrcode
+        import qrcode.image.svg
+    except ImportError:
+        return ""
+    img = qrcode.make(url, image_factory=qrcode.image.svg.SvgPathImage, border=1)
+    buf = io.BytesIO()
+    img.save(buf)
+    svg = buf.getvalue().decode("utf-8")
+    return svg[svg.find("<svg"):]
+
+
+def merge(job_lists, max_jobs):
+    today = date.today().isoformat()
+    seen, merged = set(), []
+    for jobs in job_lists:
+        for j in jobs:
+            if j.get("deadline") and j["deadline"] < today:
+                continue  # 마감 지난 공고 제외
+            key = (j.get("company", "").replace("(주)", "").replace("주식회사", "").strip(),
+                   j.get("title", "").strip())
+            if key in seen:
+                continue
+            seen.add(key)
+            merged.append(j)
+    # 학교 공고 우선, 그다음 마감 임박 순, 상시채용(마감일 없음)은 뒤로
+    merged.sort(key=lambda j: (j["source"] != "학교", j.get("deadline") or "9999-12-31"))
+    return merged[:max_jobs]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sample", action="store_true", help="예시 데이터로 빌드")
+    args = ap.parse_args()
+
+    load_env()
+    cfg = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+    status = {}
+    lists = []
+
+    if args.sample:
+        lists.append(sample_jobs())
+    else:
+        if cfg["school"].get("enabled"):
+            from collect import school
+            jobs, ok, err = collect_source("school", lambda: school.fetch(cfg["school"], STATE))
+            status["school"] = {"ok": ok, "error": err}
+            lists.append(jobs)
+        if cfg["work24"].get("enabled"):
+            from collect import work24
+            jobs, ok, err = collect_source(
+                "work24", lambda: work24.fetch(cfg["work24"], os.environ.get("WORK24_API_KEY", "")))
+            status["work24"] = {"ok": ok, "error": err}
+            lists.append(jobs)
+
+    jobs = merge(lists, cfg["display"].get("max_jobs", 40))
+    for j in jobs:
+        j["qr"] = qr_svg(j.get("url"))
+
+    today = date.today()
+    data = {
+        "updated": f"{today.isoformat()}({WEEKDAYS[today.weekday()]})",
+        "title": cfg["display"].get("title", "채용공고"),
+        "school_name": cfg["display"].get("school_name", ""),
+        "cards_per_slide": cfg["display"].get("cards_per_slide", 4),
+        "slide_seconds": cfg["display"].get("slide_seconds", 12),
+        "jobs": jobs,
+    }
+
+    DOCS.mkdir(exist_ok=True)
+    payload = json.dumps(data, ensure_ascii=False)
+    (DOCS / "jobs.json").write_text(payload, encoding="utf-8")
+    tpl = (ROOT / "templates" / "index.html").read_text(encoding="utf-8")
+    html = tpl.replace("/*__DATA__*/null", payload.replace("</", "<\\/"))
+    (DOCS / "index.html").write_text(html, encoding="utf-8")
+    (DOCS / ".nojekyll").write_text("", encoding="utf-8")
+    log(f"완료: 공고 {len(jobs)}건 → {DOCS / 'index.html'}")
+
+    if not jobs:
+        return 1
+    if status.get("school") and not status["school"]["ok"]:
+        return 2
+    if status.get("work24") and not status["work24"]["ok"]:
+        return 3
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

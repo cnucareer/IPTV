@@ -1,0 +1,5 @@
+.env
+school_state.json
+cache/
+logs/
+__pycache__/

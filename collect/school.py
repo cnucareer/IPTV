@@ -1,0 +1,115 @@
+"""전남대 취업진로포털(capd.jnu.ac.kr) 채용게시판 수집기.
+
+- 통합인증(SSO)은 자동 입력하지 않는다. login_once.py로 사용자가 직접 로그인해
+  저장한 세션(school_state.json)을 재사용한다.
+- 게시판은 주소를 직접 열면(Referer 없음) 첫 화면으로 돌려보내므로 Referer를 붙여 연다.
+- 목록은 '접수중(마감 임박 순) → 마감' 순서라서, '마감' 공고가 나오는 페이지까지만 넘긴다.
+  페이지 이동은 사이트의 uChangePage(n) 함수를 그대로 호출한다.
+- 제목에 인턴/계약직 등 비정규직 키워드가 있으면 제외한다(config의 exclude_keywords).
+- 세션이 만료되면 SessionExpired를 던지고, build.py는 학교 공고만 지난번 데이터로 대신한다.
+"""
+import re
+from pathlib import Path
+from urllib.parse import urlparse
+
+from .common import make_job, parse_date
+
+
+class SessionExpired(Exception):
+    pass
+
+
+_EXTRACT_JS = """
+([tableId, cols]) => {
+  const t = document.getElementById(tableId);
+  if (!t) return null;
+  const out = [];
+  for (const tr of t.querySelectorAll('tbody tr')) {
+    const td = tr.children;
+    const cell = i => (i != null && td[i]) ? td[i].textContent.replace(/\\s+/g, ' ').trim() : '';
+    if (td.length < 4) continue;
+    out.push({seq: cell(cols.seq), company: cell(cols.company), title: cell(cols.title),
+              status: cell(cols.status), deadline: cell(cols.deadline)});
+  }
+  return out;
+}
+"""
+
+_BRACKET = re.compile(r"^\s*\[([^\]]+)\]\s*")
+_TAIL = re.compile(r"\s*\(\s*~?[^()]*(\([^()]*\))?[^()]*(까지|채용시|상시)[^()]*\)?\s*$")
+
+
+def _clean(company, title):
+    """'[컴투스] 투자전략 담당자 채용(~채용시까지)' → ('컴투스', '투자전략 담당자 채용')"""
+    m = _BRACKET.match(title)
+    if m:
+        if not company.strip():
+            company = m.group(1).split("*")[0].strip()
+        title = title[m.end():]
+    title = _TAIL.sub("", title).strip() or title.strip()
+    return company.strip(), title
+
+
+def _is_logged_in_board(page, board_path, table_id):
+    return (urlparse(page.url).path.lower() == board_path
+            and page.query_selector(f"#{table_id}") is not None)
+
+
+def fetch(cfg, state_path):
+    from playwright.sync_api import sync_playwright
+
+    if not Path(state_path).exists():
+        raise SessionExpired("저장된 학교 로그인 세션이 없습니다. school_login_and_update.bat을 실행하세요.")
+    boards = cfg.get("boards", [])
+    if not boards:
+        raise SessionExpired("config.json의 school.boards가 비어 있습니다.")
+
+    table_id, cols = cfg["table_id"], cfg["columns"]
+    closed = set(cfg.get("closed_status", ["마감"]))
+    exclude = cfg.get("exclude_keywords", [])
+    jobs = []
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        ctx = browser.new_context(storage_state=str(state_path), locale="ko-KR")
+        page = ctx.new_page()
+        page.on("dialog", lambda d: d.dismiss())  # alert 창이 뜨면 닫기
+        try:
+            for board in boards:
+                url = board["url"]
+                u = urlparse(url)
+                page.goto(url, referer=f"{u.scheme}://{u.netloc}/", wait_until="domcontentloaded", timeout=60000)
+                if not _is_logged_in_board(page, u.path.lower(), table_id):
+                    raise SessionExpired(f"로그인이 풀렸습니다 (이동된 주소: {page.url})")
+
+                for page_no in range(1, cfg.get("max_pages", 8) + 1):
+                    if page_no > 1:
+                        with page.expect_navigation(wait_until="domcontentloaded", timeout=60000):
+                            page.evaluate("n => uChangePage(n)", page_no)
+                        if not _is_logged_in_board(page, u.path.lower(), table_id):
+                            raise SessionExpired(f"페이지 이동 중 로그인이 풀렸습니다 ({page.url})")
+                    rows = page.evaluate(_EXTRACT_JS, [table_id, cols]) or []
+                    reached_closed = False
+                    for r in rows:
+                        if r["status"] in closed:
+                            reached_closed = True
+                            continue
+                        if not r["title"] or any(k in r["title"] for k in exclude):
+                            continue
+                        company, title = _clean(r["company"], r["title"])
+                        detail = f"{url}?Mode=View&Seq={r['seq']}" if r["seq"] else url
+                        jobs.append(make_job(
+                            source="학교",
+                            id=f"jnu-{r['seq'] or r['title']}",
+                            company=company,
+                            title=title,
+                            deadline=parse_date(r["deadline"]),
+                            url=detail if cfg.get("link_to_detail", True) else url,
+                        ))
+                    if reached_closed or not rows:
+                        break
+            # 세션 쿠키가 갱신됐으면 저장해서 다음 주에 재사용
+            ctx.storage_state(path=str(state_path))
+        finally:
+            browser.close()
+    return jobs
