@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>취업프로그램 사이니지</title>
+<!--
+  취업프로그램 · 채용설명회 화면. 채용공고 화면(templates/index.html)과 같은 크리스마스 테마.
+  build_programs.py가 docs/programs/index.html로 만들고 그림은 data URI로 넣는다.
+  IPTV 플레이어가 IE11 엔진이므로 CSS 변수, flex, background-size, 이모지, ES6 문법을 쓰지 않는다.
+-->
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #02361c; overflow: hidden; }
+  body { font-family: "Malgun Gothic", "맑은 고딕", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #fddebc; }
+  #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; margin: -540px 0 0 -960px;
+           background: #02361c; overflow: hidden;
+           -ms-transform-origin: 50% 50%; -webkit-transform-origin: 50% 50%; transform-origin: 50% 50%; }
+  .deco { position: absolute; display: block; border: 0; }
+
+  #head { position: absolute; left: 0; right: 0; top: 140px; text-align: center; }
+  #head h1 { margin: 0; font-size: 66px; font-weight: bold; letter-spacing: 2px; color: #fddebc; }
+  #head h1 small { display: block; font-size: 28px; color: #eba9ae; letter-spacing: 0; margin-bottom: 4px; }
+  #meta { margin-top: 6px; font-size: 26px; color: #d9c4a3; }
+  #meta b { color: #fddebc; }
+
+  .card { position: absolute; width: 800px; height: 220px; background: #fff6e8; border-radius: 26px; overflow: hidden; }
+  .card .info { position: absolute; left: 34px; top: 20px; width: 560px; height: 186px; overflow: hidden; }
+  .tags { font-size: 21px; height: 34px; white-space: nowrap; overflow: hidden; }
+  .tag { display: inline-block; padding: 2px 14px; border-radius: 18px; margin-right: 8px; font-weight: bold;
+         background: #3ec7a5; color: #ffffff; border: 2px solid transparent; }
+  .tag.dday { background: #fff6e8; color: #02361c; border-color: #02361c; }
+  .tag.dday.urgent { color: #ae0f14; border-color: #ae0f14; }
+  .until { color: #8a6d4a; }
+  .title { margin-top: 6px; font-size: 29px; font-weight: bold; line-height: 1.22; height: 71px; overflow: hidden; color: #02361c; }
+  .title .org { color: #ae0f14; margin-right: 6px; }
+  .line { margin-top: 3px; font-size: 24px; color: #5b4630; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 32px; }
+  .line b { display: inline-block; width: 64px; color: #8a6d4a; font-size: 21px; }
+  .line .seats { float: right; color: #8a6d4a; font-size: 21px; margin-left: 10px; }
+  .qr { position: absolute; right: 28px; top: 18px; width: 160px; text-align: center; font-size: 17px; color: #8a6d4a; font-weight: bold; }
+  .qr .box { width: 160px; height: 160px; background: #ffffff; border: 2px solid #ead7bb; border-radius: 14px; padding: 8px; margin-bottom: 2px;
+             -moz-box-sizing: border-box; box-sizing: border-box; }
+  .qr svg { display: block; width: 140px; height: 140px; }
+
+  #foot { position: absolute; left: 0; right: 0; top: 800px; text-align: center; }
+  #foot .notice { display: inline-block; padding: 10px 34px; border-radius: 30px; background: #ae0f14; color: #fddebc;
+                  font-weight: bold; font-size: 32px; }
+  #foot .sub { margin-top: 18px; font-size: 25px; color: #fddebc; white-space: nowrap; }
+  #legend i { display: inline-block; width: 22px; height: 22px; border-radius: 11px; vertical-align: middle; margin: 0 8px 0 20px; }
+  #dots { display: inline-block; margin-left: 30px; }
+  #dots span { display: inline-block; width: 14px; height: 14px; border-radius: 7px; background: #3f6b52; margin-left: 9px; vertical-align: middle; }
+  #dots span.on { background: #f5c14b; }
+  #empty { display: none; position: absolute; left: 0; right: 0; top: 480px; font-size: 52px; text-align: center; color: #fddebc; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <img class="deco" src="assets/bg.jpg" style="left:0;top:0;width:1920px;height:1080px" alt="">
+  <img class="deco" src="assets/reindeer.png" style="left:46px;top:800px;width:190px;height:234px" alt="">
+
+  <div id="head">
+    <h1><small id="school"></small><span id="title">취업프로그램</span></h1>
+    <div id="meta">업데이트 <b id="updated"></b> &nbsp;·&nbsp; 신청 가능 <b id="count">0</b>건</div>
+  </div>
+  <div id="grid"></div>
+  <div id="empty">지금 신청할 수 있는 프로그램이 없습니다.</div>
+  <div id="foot">
+    <div class="notice">전남대 포털 로그인 후 QR코드로 신청</div>
+    <div class="sub"><span id="legend"></span><span id="dots"></span></div>
+  </div>
+</div>
+<script>
+/* IE11 호환을 위해 ES5만 사용 */
+var DATA = /*__DATA__*/null;
+var page = 0, timer = null;
+var SLOTS = [[130, 300], [990, 300], [130, 540], [990, 540]];
+
+function fit() {
+  var w = window.innerWidth || document.documentElement.clientWidth;
+  var h = window.innerHeight || document.documentElement.clientHeight;
+  var s = Math.min(w / 1920, h / 1080);
+  var st = document.getElementById('stage').style;
+  st.transform = st.webkitTransform = st.msTransform = 'scale(' + s + ')';
+}
+
+function esc(t) {
+  return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+  });
+}
+
+function daysTo(iso) {
+  var p = iso.split('-');
+  var end = new Date(+p[0], +p[1] - 1, +p[2]);
+  var now = new Date(); now.setHours(0, 0, 0, 0);
+  return Math.round((end - now) / 86400000);
+}
+
+/* 신청 상태 표시: 접수예정 / D-n / D-DAY / 마감 */
+function dday(x) {
+  if (x.apply_start && daysTo(x.apply_start) > 0) return { text: '접수예정', urgent: false };
+  if (!x.apply_end) return { text: '상시신청', urgent: false };
+  var n = daysTo(x.apply_end);
+  return { text: n === 0 ? 'D-DAY' : (n > 0 ? 'D-' + n : '마감'), urgent: n <= 3 };
+}
+
+function colorOf(x) {
+  var cats = DATA.categories || [];
+  for (var i = 0; i < cats.length; i++) if (cats[i].label === x.category) return cats[i].color;
+  return '#3ec7a5';
+}
+
+function card(x, slot) {
+  var d = dday(x), col = esc(colorOf(x));
+  var label = x.kind && x.kind !== x.category ? x.kind : x.category;
+  var until = x.apply_end ? '<span class="until">~' + esc(x.apply_end.slice(5).replace('-', '/')) + ' 신청</span>' : '';
+  return '<div class="card" style="left:' + slot[0] + 'px;top:' + slot[1] + 'px">' +
+    '<div class="info">' +
+    '<div class="tags"><span class="tag" style="background:' + col + '">' + esc(label) + '</span>' +
+    '<span class="tag dday' + (d.urgent ? ' urgent' : '') + '">' + d.text + '</span>' + until + '</div>' +
+    '<div class="title">' + (x.org ? '<span class="org">' + esc(x.org) + '</span>' : '') + esc(x.title) + '</div>' +
+    '<div class="line">' + (x.seats ? '<span class="seats">' + esc(x.seats) + '</span>' : '') +
+    '<b>일시</b>' + (esc(x.when) || '-') + '</div>' +
+    '<div class="line"><b>장소</b>' + (esc(x.place) || '-') + '</div>' +
+    '</div>' +
+    (x.qr ? '<div class="qr"><div class="box">' + x.qr + '</div>상세보기 · 신청</div>' : '') +
+    '</div>';
+}
+
+/* 주중에 신청 마감된 항목은 화면에서 빼기 */
+function liveItems() {
+  var out = [], it = DATA.items || [];
+  for (var i = 0; i < it.length; i++) {
+    if (!it[i].apply_end || daysTo(it[i].apply_end) >= 0) out.push(it[i]);
+  }
+  return out;
+}
+
+function render() {
+  var items = liveItems(), per = SLOTS.length;
+  document.getElementById('count').innerHTML = items.length;
+  var pages = Math.max(1, Math.ceil(items.length / per));
+  if (page >= pages) page = 0;
+  document.getElementById('empty').style.display = items.length ? 'none' : 'block';
+  var html = '';
+  for (var i = page * per, s = 0; i < Math.min(items.length, (page + 1) * per); i++, s++) html += card(items[i], SLOTS[s]);
+  document.getElementById('grid').innerHTML = html;
+  var dots = '';
+  if (pages > 1 && pages <= 20) for (var k = 0; k < pages; k++) dots += '<span' + (k === page ? ' class="on"' : '') + '></span>';
+  document.getElementById('dots').innerHTML = dots + (pages > 1 ? ' &nbsp;' + (page + 1) + ' / ' + pages : '');
+}
+
+function apply(d) {
+  DATA = d;
+  document.getElementById('title').innerHTML = esc(d.title);
+  document.getElementById('school').innerHTML = esc(d.school_name);
+  document.getElementById('updated').innerHTML = esc(d.updated);
+  var lg = '', cats = d.categories || [];
+  for (var i = 0; i < cats.length; i++) {
+    lg += '<i style="background:' + esc(cats[i].color) + '"></i>' + esc(cats[i].label);
+  }
+  document.getElementById('legend').innerHTML = lg;
+  page = 0; render();
+  clearInterval(timer);
+  timer = setInterval(function () { page++; render(); }, (d.slide_seconds || 12) * 1000);
+}
+
+/* 1시간마다 새 programs.json 확인. 실패하면 지금 화면 유지 */
+function refresh() {
+  try {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'programs.json?t=' + new Date().getTime(), true);
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4 || x.status !== 200) return;
+      try { var d = JSON.parse(x.responseText); if (d.updated !== DATA.updated) apply(d); } catch (e) {}
+    };
+    x.send();
+  } catch (e) {}
+}
+
+window.onresize = fit;
+fit();
+apply(DATA || { items: [], updated: '-', title: '취업프로그램' });
+setInterval(refresh, 3600 * 1000);
+setTimeout(function () { location.reload(); }, 24 * 3600 * 1000);
+</script>
+</body>
+</html>

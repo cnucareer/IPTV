@@ -32,6 +32,14 @@ IPTV에는 GitHub Pages 주소 하나만 등록해 두면 됩니다. PC는 업�
 - 수집이 실패해도 지난번 데이터로 송출하고, 로그는 `logs/`에 남습니다.
 - 화면만 미리 보기: `python build.py --sample` 후 `docs/index.html` 열기.
 
+## 두 번째 화면: 취업프로그램 · 채용설명회
+
+- 주소: `https://dogandcatsaveme.github.io/CNUCAREER_iptv1/programs/` (IPTV에는 `IPTV_취업프로그램_바로가기.html` 등록)
+- 출처: 채용설명회/상담회(`RegProgram5.aspx`), 취업프로그램 신청 및 조회(`RegProgram.aspx`). 신청이 마감되지 않은 항목만 신청 마감 임박 순으로 보여 줍니다.
+- `run_weekly.ps1`이 `build.py` 다음에 `build_programs.py`를 실행해 같이 올립니다. 로그인 세션도 같은 것을 씁니다.
+- 화면만 미리 보기: `python build_programs.py --sample` 후 `docs/programs/index.html` 열기.
+- 설정은 `config.json`의 `programs` 항목(게시판 열 번호, 제목, 넘김 간격)에서 바꿉니다.
+
 ## 설정 (`config.json`)
 
 | 항목 | 설명 |

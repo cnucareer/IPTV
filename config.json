@@ -37,5 +37,26 @@
     "exclude_keywords": [],
     "max_pages": 12,
     "link_to_detail": true
+  },
+  "programs": {
+    "enabled": true,
+    "display": {
+      "title": "취업프로그램 · 채용설명회",
+      "school_name": "",
+      "slide_seconds": 12,
+      "max_items": 80
+    },
+    "boards": [
+      { "label": "채용설명회", "color": "#d42a2f", "url": "https://capd.jnu.ac.kr/RecrProgram/RegProgram5.aspx",
+        "max_pages": 3,
+        "columns": { "seq": 1, "kind": 2, "title": 3, "place": 5, "applied": 6, "status": 7,
+                     "event": 8, "apply_end": 13, "apply_start": 14 } },
+      { "label": "취업프로그램", "color": "#1e8c4e", "url": "https://capd.jnu.ac.kr/RecrProgram/RegProgram.aspx",
+        "max_pages": 5,
+        "columns": { "seq": 1, "title": 11, "status": 5, "apply_end": 9, "place": 12,
+                     "event": 14, "apply_start": 15, "capacity": 18, "applied": 19 } }
+    ],
+    "table_id": "ctl00_PageContentPlaceHolder_grvwList",
+    "closed_status": ["마감", "접수마감", "조기마감", "종료", "모집마감"]
   }
 }
