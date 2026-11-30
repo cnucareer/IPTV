@@ -88,6 +88,21 @@ def qr_svg(url):
     return svg[svg.find("<svg"):]
 
 
+def embed_assets(html):
+    """'assets/파일' 참조를 data URI로 바꿔 넣는다.
+    IPTV가 html 파일만 복사해 가서 열어도 그림이 깨지지 않게 하기 위함."""
+    import base64
+    import mimetypes
+
+    for f in sorted((DOCS / "assets").glob("*")):
+        ref = f"assets/{f.name}"
+        if ref in html:
+            mime = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
+            uri = f"data:{mime};base64," + base64.b64encode(f.read_bytes()).decode("ascii")
+            html = html.replace(ref, uri)
+    return html
+
+
 def categories_from(cfg):
     """화면 색 구분/범례용 목록: 학교 게시판들 + 고용24."""
     cats = []
@@ -163,7 +178,7 @@ def main():
     payload = json.dumps(data, ensure_ascii=False)
     (DOCS / "jobs.json").write_text(payload, encoding="utf-8")
     tpl = (ROOT / "templates" / "index.html").read_text(encoding="utf-8")
-    html = tpl.replace("/*__DATA__*/null", payload.replace("</", "<\\/"))
+    html = embed_assets(tpl).replace("/*__DATA__*/null", payload.replace("</", "<\\/"))
     (DOCS / "index.html").write_text(html, encoding="utf-8")
     (DOCS / ".nojekyll").write_text("", encoding="utf-8")
     log(f"완료: 공고 {len(jobs)}건 → {DOCS / 'index.html'}")
