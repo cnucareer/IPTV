@@ -8,7 +8,7 @@
 <!--
   취업프로그램 · 채용설명회 화면. 한 화면에 1건: 왼쪽 포스터, 오른쪽 정보 카드.
   채용공고 화면(templates/index.html)과 같은 크리스마스 테마.
-  build_programs.py가 docs/programs/index.html로 만든다. 배경 그림은 data URI, 포스터는 posters/ 폴더 파일.
+  build_programs.py가 docs/programs/index.html로 만든다. 배경 그림과 포스터 모두 data URI로 페이지 안에 들어간다.
   IPTV 플레이어가 IE11 엔진이므로 CSS 변수, flex, background-size, 이모지, ES6 문법을 쓰지 않는다.
 -->
 <style>
@@ -22,7 +22,8 @@
   /* 왼쪽 포스터 영역 (가운데 정렬은 table-cell로) */
   #poster { position: absolute; left: 290px; top: 165px; width: 660px; height: 830px; display: table; }
   #poster .cell { display: table-cell; vertical-align: middle; text-align: center; }
-  #poster img { max-width: 640px; max-height: 810px; border: 8px solid #fff6e8; border-radius: 10px; background: #fff6e8; }
+  /* 크기는 script에서 width/height로 직접 지정 (IE11은 table-cell 안 max-width가 잘 안 먹음) */
+  #poster img { display: inline-block; border: 8px solid #fff6e8; border-radius: 10px; background: #fff6e8; }
   #poster .none { display: inline-block; width: 520px; height: 680px; background: #fff6e8; border-radius: 26px;
                   color: #02361c; text-align: center; -moz-box-sizing: border-box; box-sizing: border-box; padding: 220px 50px 0; }
   #poster .none .cat { font-size: 40px; font-weight: bold; color: #ae0f14; }
@@ -125,6 +126,13 @@ function colorOf(x) {
 
 function labelOf(x) { return x.kind && x.kind !== x.category ? x.kind : x.category; }
 
+/* 포스터를 640 x 810 칸에 맞게 (작은 포스터는 최대 1.6배까지 키움) */
+function posterSize(x) {
+  if (!x.pw || !x.ph) return ' style="max-width:640px;max-height:810px"';
+  var s = Math.min(640 / x.pw, 810 / x.ph, 1.6);
+  return ' width="' + Math.round(x.pw * s) + '" height="' + Math.round(x.ph * s) + '"';
+}
+
 function row(k, v) { return v ? '<div class="row"><b>' + k + '</b><span>' + esc(v) + '</span></div>' : ''; }
 
 function show(x) {
@@ -132,7 +140,7 @@ function show(x) {
   var period = '';
   if (x.apply_end) period = (x.apply_start ? md(x.apply_start) + ' ~ ' : '~ ') + md(x.apply_end);
   document.getElementById('poster').innerHTML = '<div class="cell">' + (x.poster ?
-    '<img src="' + esc(x.poster) + '" alt="">' :
+    '<img src="' + x.poster + '"' + posterSize(x) + ' alt="">' :
     '<div class="none"><div class="cat">' + esc(labelOf(x)) + '</div><div class="t">' + esc(x.title) + '</div></div>') + '</div>';
   document.getElementById('card').innerHTML =
     '<div class="in">' +
@@ -177,12 +185,6 @@ function apply(d) {
     lg += '<i style="background:' + esc(cats[i].color) + '"></i>' + esc(cats[i].label);
   }
   document.getElementById('legend').innerHTML = lg;
-  /* 포스터를 미리 받아 두어 넘길 때 빈 화면이 보이지 않게 */
-  var its = d.items || [];
-  window.preloaded = [];
-  for (var j = 0; j < its.length; j++) {
-    if (its[j].poster) { var im = new Image(); im.src = its[j].poster; window.preloaded.push(im); }
-  }
   page = 0; render();
   clearInterval(timer);
   timer = setInterval(function () { page++; render(); }, (d.slide_seconds || 15) * 1000);

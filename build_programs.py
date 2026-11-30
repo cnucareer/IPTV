@@ -13,10 +13,23 @@ import json
 import sys
 from datetime import date, timedelta
 
-from build import DOCS, ROOT, STATE, WEEKDAYS, collect_source, embed_assets, log, qr_svg
+from build import CACHE, DOCS, ROOT, STATE, WEEKDAYS, collect_source, embed_assets, log, qr_svg
 
 OUT = DOCS / "programs"
-POSTERS = OUT / "posters"
+# 포스터 원본은 cache에 두고, 페이지에는 data URI로 직접 넣는다.
+# IPTV(IE11)가 페이지를 어떤 방식으로 열어도 별도 그림 파일 경로 때문에 깨지지 않게 하기 위함.
+POSTERS = CACHE / "posters"
+
+
+def poster_data(path):
+    """(data URI, 가로, 세로) — 크기는 IE11에서 max-width 대신 직접 지정하려고 넘긴다."""
+    import base64
+
+    from PIL import Image
+
+    with Image.open(path) as im:
+        w, h = im.size
+    return "data:image/jpeg;base64," + base64.b64encode(path.read_bytes()).decode("ascii"), w, h
 
 
 def sample_items():
@@ -66,13 +79,12 @@ def main():
     used = set()
     for x in items:
         x["qr"] = qr_svg(x.get("url"))
-        name = x.get("poster") or ""
+        name = (x.get("poster") or "").split("/")[-1]
+        x["poster"], x["pw"], x["ph"] = "", 0, 0
         if name and (POSTERS / name).exists():
             used.add(name)
-            x["poster"] = f"posters/{name}"
-        else:
-            x["poster"] = ""
-    # 화면에서 빠진 항목의 포스터 파일은 지운다 (저장소 크기 유지)
+            x["poster"], x["pw"], x["ph"] = poster_data(POSTERS / name)
+    # 화면에서 빠진 항목의 포스터 파일은 지운다
     if not args.sample and POSTERS.exists():
         for f in POSTERS.glob("*.jpg"):
             if f.name not in used:

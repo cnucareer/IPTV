@@ -57,6 +57,7 @@
                      "event": 14, "apply_start": 15, "capacity": 18, "applied": 19 } }
     ],
     "table_id": "ctl00_PageContentPlaceHolder_grvwList",
+    "poster_max_height": 900,
     "closed_status": ["마감", "접수마감", "조기마감", "종료", "모집마감"]
   }
 }
