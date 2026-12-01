@@ -56,6 +56,26 @@ def _is_logged_in_board(page, board_path, table_id):
             and page.query_selector(f"#{table_id}") is not None)
 
 
+DEFAULT_LOGIN_URL = "https://portal.jnu.ac.kr/Common/Login/Login.aspx?rdUrl=http://capd.jnu.ac.kr"
+
+
+def open_board(page, url, table_id, login_url=None):
+    """게시판을 연다. 취업포털 세션만 끊긴 경우엔 포털 로그인 주소를 한 번 거쳐 SSO로 자동 재로그인한다
+    (비밀번호 입력 없음: 통합인증 세션 쿠키가 살아 있을 때만 됨). 그래도 안 되면 SessionExpired."""
+    u = urlparse(url)
+    page.goto(url, referer=f"{u.scheme}://{u.netloc}/", wait_until="domcontentloaded", timeout=60000)
+    if _is_logged_in_board(page, u.path.lower(), table_id):
+        return
+    page.goto(login_url or DEFAULT_LOGIN_URL, wait_until="domcontentloaded", timeout=60000)
+    try:
+        page.wait_for_url(f"{u.scheme}://{u.netloc}/**", timeout=30000)
+    except Exception:  # noqa: BLE001 - 통합인증 로그인 화면에 멈춤 = 비밀번호 필요
+        pass
+    page.goto(url, referer=f"{u.scheme}://{u.netloc}/", wait_until="domcontentloaded", timeout=60000)
+    if not _is_logged_in_board(page, u.path.lower(), table_id):
+        raise SessionExpired(f"로그인이 풀렸습니다. 통합인증 세션도 만료됨 (이동된 주소: {page.url.split('?')[0]})")
+
+
 def fetch(cfg, state_path):
     from playwright.sync_api import sync_playwright
 
@@ -79,9 +99,7 @@ def fetch(cfg, state_path):
             for board in boards:
                 url = board["url"]
                 u = urlparse(url)
-                page.goto(url, referer=f"{u.scheme}://{u.netloc}/", wait_until="domcontentloaded", timeout=60000)
-                if not _is_logged_in_board(page, u.path.lower(), table_id):
-                    raise SessionExpired(f"로그인이 풀렸습니다 (이동된 주소: {page.url})")
+                open_board(page, url, table_id, cfg.get("login_url"))
 
                 board_cols = {**cols, **board.get("columns", {})}
                 for page_no in range(1, cfg.get("max_pages", 8) + 1):

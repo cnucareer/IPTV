@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
 from .common import parse_date
-from .school import SessionExpired, _is_logged_in_board
+from .school import SessionExpired, _is_logged_in_board, open_board
 
 _EXTRACT_JS = """
 ([tableId, cols]) => {
@@ -138,9 +138,7 @@ def fetch(cfg, state_path, poster_dir=None):
             for board in boards:
                 url = board["url"]
                 u = urlparse(url)
-                page.goto(url, referer=f"{u.scheme}://{u.netloc}/", wait_until="domcontentloaded", timeout=60000)
-                if not _is_logged_in_board(page, u.path.lower(), table_id):
-                    raise SessionExpired(f"로그인이 풀렸습니다 (이동된 주소: {page.url})")
+                open_board(page, url, table_id, cfg.get("login_url"))
 
                 for page_no in range(1, board.get("max_pages", cfg.get("max_pages", 5)) + 1):
                     if page_no > 1:

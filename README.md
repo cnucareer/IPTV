@@ -41,6 +41,12 @@ IPTV에는 GitHub Pages 주소 하나만 등록해 두면 됩니다. PC는 업�
 - 화면만 미리 보기: `python build_programs.py --sample` 후 `docs/programs/index.html` 열기.
 - 설정은 `config.json`의 `programs` 항목(게시판 열 번호, 제목, 넘김 간격)에서 바꿉니다.
 
+## 학교 로그인 유지
+
+- "IPTV School Session Keep-Alive" 작업이 PC가 켜져 있는 동안 30분마다 `keep_alive.py`를 실행해 로그인을 살려 둡니다(기록: `logs/keep_alive.log`).
+- 취업포털 세션만 끊긴 경우에는 수집할 때 통합인증(SSO)으로 자동 재로그인합니다(비밀번호 입력 없음).
+- PC가 절전 상태로 밤을 넘기면 통합인증 세션도 끊길 수 있습니다. 그때는 "school login needed" 알림이 뜨니 `school_login_and_update.bat`을 실행하세요.
+
 ## 설정 (`config.json`)
 
 | 항목 | 설명 |
