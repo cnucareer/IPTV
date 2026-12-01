@@ -1,5 +1,6 @@
 # Registers the scheduled tasks (runs as soon as possible if the PC was off at the scheduled time):
 #   IPTV Jobs Weekly Update    - job postings,            Mon-Fri 09:30   (run_weekly.ps1)
+#   IPTV Morning Login Check   - opens login window if expired, Mon-Fri 08:45 (morning_login.ps1)
 #   IPTV Programs Daily Update - programs/info sessions,  Mon-Fri 09:00   (run_programs.ps1)
 #   IPTV School Session Keep-Alive - every 30 min while the PC is awake  (keep_alive.py)
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries `
@@ -18,6 +19,9 @@ function Register-IptvTask([string]$name, [string]$file, $trigger, [string]$desc
 Register-IptvTask "IPTV Jobs Weekly Update" "run_weekly.ps1" `
     (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Tuesday, Wednesday, Thursday, Friday -At 9:30am) `
     "Collect job postings and update the IPTV page"
+Register-IptvTask "IPTV Morning Login Check" "morning_login.ps1" `
+    (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Tuesday, Wednesday, Thursday, Friday -At 8:45am) `
+    "Opens the school login window at 08:45 if the session expired overnight"
 Register-IptvTask "IPTV Programs Daily Update" "run_programs.ps1" `
     (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Tuesday, Wednesday, Thursday, Friday -At 9:00am) `
     "Collect job programs / info sessions and update the IPTV programs page"

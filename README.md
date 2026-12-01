@@ -45,7 +45,9 @@ IPTV에는 GitHub Pages 주소 하나만 등록해 두면 됩니다. PC는 업�
 
 - "IPTV School Session Keep-Alive" 작업이 PC가 켜져 있는 동안 30분마다 `keep_alive.py`를 실행해 로그인을 살려 둡니다(기록: `logs/keep_alive.log`).
 - 취업포털 세션만 끊긴 경우에는 수집할 때 통합인증(SSO)으로 자동 재로그인합니다(비밀번호 입력 없음).
-- PC가 절전 상태로 밤을 넘기면 통합인증 세션도 끊길 수 있습니다. 그때는 "school login needed" 알림이 뜨니 `school_login_and_update.bat`을 실행하세요.
+- PC가 절전 상태로 밤을 넘기면 통합인증 세션도 끊길 수 있습니다. 그래서 평일 **08:45**에 "IPTV Morning Login Check"가 로그인 상태를 확인하고,
+  끊겼으면 학교 로그인 창을 띄웁니다(살아 있으면 아무것도 안 뜸). 09:00 이후에 로그인을 마치면 프로그램 화면을 바로 갱신합니다.
+- 언제든 직접 로그인하려면 `school_login_and_update.bat`을 실행하세요.
 
 ## 설정 (`config.json`)
 
