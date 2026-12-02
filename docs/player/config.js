@@ -12,7 +12,5 @@ window.PLAYER_CONFIG = {
   SHEET_ID: '1wpo30bBgbuQ_glYDtv_XdKQkLmQ3U9XRHCLSneBN-L4',
   SHEET_NAME: '재생목록',
   REFRESH_MINUTES: 5,
-  /* 아침 메일 Apps Script를 '웹 앱'으로 배포한 URL (…/exec). 넣으면 5분마다 "정상 재생 중" 신호를 보낸다. */
-  HEARTBEAT_URL: '',
   FALLBACK: '채용공고'
 };

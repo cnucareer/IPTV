@@ -93,7 +93,9 @@
           return reject(new Error((res && res.errors && res.errors[0] && res.errors[0].detailed_message) || '시트 오류'));
         }
         var cols = res.table.cols.map(function (c) { return c.label; });
-        var data = res.table.rows.map(function (r) { return (r.c || []).map(cell); });
+        var data = res.table.rows.map(function (r) {
+          return (r.c || []).map(function (c, i) { return cell(c, headKey(cols[i])); });
+        });
         if (!cols.some(headKey) && data.length) { cols = data.shift().map(String); }  // 머리글을 못 알아본 경우
         resolve(toRows(cols, data));
       };
@@ -105,10 +107,12 @@
     });
   }
 
-  function cell(c) {
+  /* 시트가 '9-18' 같은 시간대를 날짜(9월 18일)로 바꿔 저장해도, 보이는 글자(f) 그대로 읽는다.
+     날짜로 써야 하는 건 시작일·종료일뿐. */
+  function cell(c, key) {
     if (!c) return '';
     if (typeof c.v === 'boolean') return c.v;
-    if (typeof c.v === 'string' && /^Date\(/.test(c.v)) return c.v;
+    if ((key === 'start' || key === 'end') && typeof c.v === 'string' && /^Date\(/.test(c.v)) return c.v;
     if (c.f != null) return c.f;
     return c.v == null ? '' : c.v;
   }
@@ -415,15 +419,6 @@
     }, 1000);
   }
 
-  /* ---------- 정상 재생 신호 (아침 메일용) ---------- */
-
-  function heartbeat() {
-    if (!CFG.HEARTBEAT_URL || !cur) return;          // 화면에 무언가 떠 있을 때만 '정상'
-    var u = CFG.HEARTBEAT_URL + '?screen=' + encodeURIComponent(SCREEN) +
-            '&item=' + encodeURIComponent(cur.item.label) + '&t=' + Date.now();
-    fetch(u, { mode: 'no-cors', cache: 'no-store' }).catch(function () {});
-  }
-
   /* ---------- 시작 ---------- */
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
@@ -434,10 +429,6 @@
   refreshRows().then(function (ok) {
     next();
     setInterval(refreshRows, (CFG.REFRESH_MINUTES || 5) * 60000);
-    if (!DEBUG && !CSV) {                            // 점검·시험 주소로 연 창은 신호를 안 보냄
-      setTimeout(heartbeat, 60000);
-      setInterval(heartbeat, 5 * 60000);
-    }
     if (!ok) {                                          // 부팅 직후 인터넷이 늦게 붙는 경우: 1분마다 재시도
       var retry = setInterval(function () {
         refreshRows().then(function (ok2) { if (ok2) clearInterval(retry); });
