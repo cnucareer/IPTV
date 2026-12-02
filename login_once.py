@@ -1,8 +1,10 @@
 """학교 사이트에 사용자가 직접 로그인하고, 그 세션을 school_state.json에 저장한다.
 
 비밀번호/OTP는 이 스크립트가 다루지 않는다. 열린 브라우저 창에서 직접 로그인하면,
-'로그아웃' 링크가 보이는 순간 자동으로 세션을 저장하고 창을 닫는다(최대 10분 대기).
+'로그아웃' 링크가 보이는 순간 자동으로 세션을 저장하고 창을 닫는다.
+기다리는 시간은 --minutes 로 정한다(기본 10분).
 """
+import argparse
 import json
 import sys
 import time
@@ -11,7 +13,6 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent
 STATE = ROOT / "school_state.json"
-TIMEOUT_SEC = 600
 
 
 def _logged_in(ctx, site, auth_cookies):
@@ -31,6 +32,10 @@ def _logged_in(ctx, site, auth_cookies):
 def main():
     from playwright.sync_api import sync_playwright
 
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--minutes", type=int, default=10, help="로그인을 기다리는 시간(분)")
+    minutes = ap.parse_args().minutes
+
     cfg = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))["school"]
     start = cfg.get("login_url") or (cfg.get("boards") or [{}])[0].get("url")
     if not start:
@@ -44,12 +49,12 @@ def main():
         page.goto(start)
         print("=" * 60)
         print(" 열린 브라우저 창에서 학교 통합인증 + 추가인증까지 마치세요.")
-        print(" 취업포털 화면으로 돌아오면 자동으로 저장하고 창을 닫습니다. (최대 10분)")
+        print(f" 취업포털 화면으로 돌아오면 자동으로 저장하고 창을 닫습니다. (최대 {minutes}분)")
         print("=" * 60, flush=True)
 
         site = cfg.get("site", "https://capd.jnu.ac.kr")
         auth_cookies = set(cfg.get("auth_cookies", ["secUserID", "UserNo"]))
-        deadline = time.time() + TIMEOUT_SEC
+        deadline = time.time() + minutes * 60
         while time.time() < deadline:
             if _logged_in(ctx, site, auth_cookies):
                 time.sleep(2)  # 쿠키가 모두 저장되도록 잠시 대기
@@ -62,7 +67,7 @@ def main():
                 return 1
             time.sleep(2)
         browser.close()
-    print("10분 안에 로그인이 확인되지 않아 중단했습니다. 다시 실행하세요.")
+    print(f"{minutes}분 안에 로그인이 확인되지 않아 중단했습니다. 다시 실행하세요.")
     return 1
 
 
