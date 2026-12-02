@@ -139,10 +139,17 @@
   }
 
   function refreshRows() {
+    var label = CSV ? 'CSV ' + CSV : SHEET_ID ? '구글 시트' : 'sample.csv (시트 미설정)';
     var job = CSV ? loadCsv(CSV) : SHEET_ID ? loadSheet() : loadCsv('sample.csv');
     return job.then(function (r) {
+      if (!r.length && SHEET_ID && !CSV) {          // 시트가 비어 있으면 예시 목록으로
+        label = 'sample.csv (시트가 비어 있음)';
+        return loadCsv('sample.csv');
+      }
+      return r;
+    }).then(function (r) {
       rows = r; loadedAt = Date.now();
-      source = CSV ? 'CSV ' + CSV : SHEET_ID ? '구글 시트' : 'sample.csv (시트 미설정)';
+      source = label;
       try { localStorage.setItem(CACHE_KEY, JSON.stringify({ rows: r, at: loadedAt })); } catch (e) {}
       return true;
     }).catch(function (e) {
@@ -408,6 +415,15 @@
     }, 1000);
   }
 
+  /* ---------- 정상 재생 신호 (아침 메일용) ---------- */
+
+  function heartbeat() {
+    if (!CFG.HEARTBEAT_URL || !cur) return;          // 화면에 무언가 떠 있을 때만 '정상'
+    var u = CFG.HEARTBEAT_URL + '?screen=' + encodeURIComponent(SCREEN) +
+            '&item=' + encodeURIComponent(cur.item.label) + '&t=' + Date.now();
+    fetch(u, { mode: 'no-cors', cache: 'no-store' }).catch(function () {});
+  }
+
   /* ---------- 시작 ---------- */
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
@@ -418,6 +434,10 @@
   refreshRows().then(function (ok) {
     next();
     setInterval(refreshRows, (CFG.REFRESH_MINUTES || 5) * 60000);
+    if (!DEBUG && !CSV) {                            // 점검·시험 주소로 연 창은 신호를 안 보냄
+      setTimeout(heartbeat, 60000);
+      setInterval(heartbeat, 5 * 60000);
+    }
     if (!ok) {                                          // 부팅 직후 인터넷이 늦게 붙는 경우: 1분마다 재시도
       var retry = setInterval(function () {
         refreshRows().then(function (ok2) { if (ok2) clearInterval(retry); });
