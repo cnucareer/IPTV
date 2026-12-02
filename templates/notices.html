@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공지사항 사이니지</title>
+<!--
+  취업진로포털 공지사항 화면. 한 화면에 1건: 위에 제목, 아래에 본문 그림(없으면 본문 글)과 QR.
+  세로로 긴 포스터는 카드 왼쪽에 크게 놓는다.
+  채용공고·프로그램 화면과 같은 크리스마스 테마. build_notices.py가 docs/notices/index.html로 만든다.
+  IPTV 플레이어가 IE11 엔진이므로 CSS 변수, flex, background-size, 이모지, ES6 문법을 쓰지 않는다.
+-->
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #02361c; overflow: hidden; }
+  body { font-family: "Malgun Gothic", "맑은 고딕", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #fddebc; }
+  #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; margin: -540px 0 0 -960px;
+           background: #02361c; overflow: hidden;
+           -ms-transform-origin: 50% 50%; -webkit-transform-origin: 50% 50%; transform-origin: 50% 50%; }
+  .deco { position: absolute; display: block; border: 0; }
+
+  #head { position: absolute; left: 290px; width: 1410px; top: 150px; }
+  #head h1 { margin: 0; font-size: 46px; font-weight: bold; color: #fddebc; letter-spacing: 1px; display: inline; }
+  #meta { display: inline; margin-left: 24px; font-size: 25px; color: #d9c4a3; }
+  #meta b { color: #fddebc; }
+
+  #card { position: absolute; left: 290px; top: 232px; width: 1410px; height: 660px; background: #fff6e8; border-radius: 30px;
+          overflow: hidden; color: #02361c; }
+  #card .in { position: absolute; left: 46px; top: 34px; width: 1318px; }
+  .tags { font-size: 26px; height: 48px; white-space: nowrap; overflow: hidden; }
+  .tag { display: inline-block; padding: 3px 18px; border-radius: 22px; margin-right: 10px; font-weight: bold;
+         background: #1e8c4e; color: #ffffff; border: 2px solid transparent; }
+  .tag.pin { background: #ae0f14; }
+  .tag.line { background: #fff6e8; color: #02361c; border-color: #02361c; }
+  .tag.line.urgent { color: #ae0f14; border-color: #ae0f14; }
+  .org { margin-top: 12px; font-size: 30px; font-weight: bold; color: #ae0f14; height: 40px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title { margin-top: 2px; font-size: 46px; font-weight: bold; line-height: 1.25; height: 116px; overflow: hidden; }
+
+  /* 가로로 넓은 그림(요약 그림) : 제목 아래 */
+  #media { position: absolute; left: 46px; top: 258px; width: 1080px; height: 370px; display: table; }
+  #media .cell { display: table-cell; vertical-align: middle; text-align: center; }
+  #media img { display: inline-block; border: 2px solid #ead7bb; border-radius: 10px; background: #ffffff; }
+  .body { font-size: 29px; line-height: 1.5; color: #3d2f1f; text-align: left; white-space: pre-line; overflow: hidden; height: 350px; }
+  .body.none { color: #8a6d4a; text-align: center; padding-top: 140px; height: 210px; }
+
+  /* 세로로 긴 포스터 : 카드 왼쪽 */
+  #card.tall .in { left: 520px; width: 844px; }
+  #card.tall #media { left: 30px; top: 30px; width: 460px; height: 600px; }
+  #card.tall .tbody { position: absolute; left: 520px; top: 258px; width: 600px; }
+  #card.tall .tbody .body { height: 360px; font-size: 27px; }
+
+  .qr { position: absolute; right: 40px; bottom: 34px; width: 200px; text-align: center; font-size: 20px; color: #8a6d4a; font-weight: bold; }
+  .qr .box { width: 200px; height: 200px; background: #ffffff; border: 2px solid #ead7bb; border-radius: 16px; padding: 10px; margin-bottom: 4px;
+             -moz-box-sizing: border-box; box-sizing: border-box; }
+  .qr svg { display: block; width: 176px; height: 176px; }
+
+  #foot { position: absolute; left: 290px; width: 1410px; top: 912px; text-align: center; }
+  #foot .notice { display: inline-block; padding: 10px 30px; border-radius: 30px; background: #ae0f14; color: #fddebc;
+                  font-weight: bold; font-size: 27px; vertical-align: middle; }
+  #dots { display: inline-block; margin-left: 24px; font-size: 23px; color: #fddebc; vertical-align: middle; }
+  #dots span { display: inline-block; width: 12px; height: 12px; border-radius: 6px; background: #3f6b52; margin-left: 7px; vertical-align: middle; }
+  #dots span.on { background: #f5c14b; }
+  #empty { display: none; position: absolute; left: 0; right: 0; top: 480px; font-size: 52px; text-align: center; color: #fddebc; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <img class="deco" src="assets/bg.jpg" style="left:0;top:0;width:1920px;height:1080px" alt="">
+  <img class="deco" src="assets/reindeer.png" style="left:46px;top:800px;width:190px;height:234px" alt="">
+
+  <div id="head">
+    <h1 id="title">공지사항</h1>
+    <div id="meta">업데이트 <b id="updated"></b> &nbsp;·&nbsp; 공지 <b id="count">0</b>건</div>
+  </div>
+  <div id="card"></div>
+  <div id="empty">새로 올라온 공지사항이 없습니다.</div>
+  <div id="foot">
+    <div class="notice">전남대 포털 로그인 후 QR코드로 자세히 보기</div><span id="dots"></span>
+  </div>
+</div>
+<script>
+/* IE11 호환을 위해 ES5만 사용 */
+var DATA = /*__DATA__*/null;
+var WD = ['일', '월', '화', '수', '목', '금', '토'];
+var page = 0, timer = null;
+
+function fit() {
+  var w = window.innerWidth || document.documentElement.clientWidth;
+  var h = window.innerHeight || document.documentElement.clientHeight;
+  var s = Math.min(w / 1920, h / 1080);
+  var st = document.getElementById('stage').style;
+  st.transform = st.webkitTransform = st.msTransform = 'scale(' + s + ')';
+}
+
+function esc(t) {
+  return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+  });
+}
+
+function toDate(iso) { var p = iso.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+
+function daysTo(iso) {
+  var now = new Date(); now.setHours(0, 0, 0, 0);
+  return Math.round((toDate(iso) - now) / 86400000);
+}
+
+function mdw(iso) { var d = toDate(iso); return (d.getMonth() + 1) + '/' + d.getDate() + '(' + WD[d.getDay()] + ')'; }
+
+function isTall(x) { return x.image && x.iw && x.ih && x.ih > x.iw * 1.1; }
+
+/* 그림을 칸(bw x bh)에 맞게 (작은 그림은 최대 1.6배까지 키움) */
+function imgTag(x, bw, bh) {
+  var s = Math.min(bw / x.iw, bh / x.ih, 1.6);
+  return '<img src="' + x.image + '" width="' + Math.round(x.iw * s) + '" height="' + Math.round(x.ih * s) + '" alt="">';
+}
+
+function bodyHtml(x) {
+  return x.body ? '<div class="body">' + esc(x.body) + '</div>' :
+    '<div class="body none">자세한 내용은 QR코드로 확인하세요.</div>';
+}
+
+function show(x) {
+  var tall = isTall(x), tags = '';
+  if (x.pinned) tags += '<span class="tag pin">공지</span>';
+  else if (x.date && daysTo(x.date) === 0) tags += '<span class="tag">오늘 올라온 글</span>';
+  if (x.date) tags += '<span class="tag line">' + mdw(x.date) + ' 게시</span>';
+  if (x.due) {
+    var n = daysTo(x.due);
+    tags += '<span class="tag line' + (n <= 3 ? ' urgent' : '') + '">~' + mdw(x.due) + ' 마감 · ' + (n === 0 ? 'D-DAY' : 'D-' + n) + '</span>';
+  }
+  if (x.writer) tags += '<span class="tag line">' + esc(x.writer) + '</span>';
+
+  var media;
+  if (tall) media = '<div id="media"><div class="cell">' + imgTag(x, 456, 596) + '</div></div><div class="tbody">' + bodyHtml(x) + '</div>';
+  else if (x.image) media = '<div id="media"><div class="cell">' + imgTag(x, 1076, 366) + '</div></div>';
+  else media = '<div id="media"><div class="cell">' + bodyHtml(x) + '</div></div>';
+
+  var card = document.getElementById('card');
+  card.className = tall ? 'tall' : '';
+  card.innerHTML =
+    '<div class="in">' +
+    '<div class="tags">' + tags + '</div>' +
+    (x.org ? '<div class="org">' + esc(x.org) + '</div>' : '<div style="height:12px"></div>') +
+    '<div class="title">' + esc(x.title) + '</div>' +
+    '</div>' + media +
+    (x.qr ? '<div class="qr"><div class="box">' + x.qr + '</div>공지 자세히 보기</div>' : '');
+}
+
+/* 주중에 마감일이 지난 공지는 화면에서 빼기 */
+function liveItems() {
+  var out = [], it = DATA.items || [];
+  for (var i = 0; i < it.length; i++) {
+    if (!it[i].due || daysTo(it[i].due) >= 0) out.push(it[i]);
+  }
+  return out;
+}
+
+function render() {
+  var items = liveItems(), n = items.length;
+  document.getElementById('count').innerHTML = n;
+  if (page >= n) page = 0;
+  var has = n > 0;
+  document.getElementById('empty').style.display = has ? 'none' : 'block';
+  document.getElementById('card').style.display = has ? 'block' : 'none';
+  if (has) show(items[page]);
+  var dots = '';
+  if (n > 1 && n <= 20) for (var k = 0; k < n; k++) dots += '<span' + (k === page ? ' class="on"' : '') + '></span>';
+  document.getElementById('dots').innerHTML = dots + (n > 1 ? ' &nbsp;' + (page + 1) + ' / ' + n : '');
+}
+
+function apply(d) {
+  DATA = d;
+  document.getElementById('title').innerHTML = esc(d.title);
+  document.getElementById('updated').innerHTML = esc(d.updated);
+  page = 0; render();
+  clearInterval(timer);
+  timer = setInterval(function () { page++; render(); }, (d.slide_seconds || 12) * 1000);
+}
+
+/* 1시간마다 새 notices.json 확인. 실패하면 지금 화면 유지 */
+function refresh() {
+  try {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'notices.json?t=' + new Date().getTime(), true);
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4 || x.status !== 200) return;
+      try { var d = JSON.parse(x.responseText); if (d.updated !== DATA.updated) apply(d); } catch (e) {}
+    };
+    x.send();
+  } catch (e) {}
+}
+
+window.onresize = fit;
+fit();
+apply(DATA || { items: [], updated: '-', title: '공지사항' });
+setInterval(refresh, 3600 * 1000);
+setTimeout(function () { location.reload(); }, 24 * 3600 * 1000);
+</script>
+</body>
+</html>

@@ -59,5 +59,20 @@
     "table_id": "ctl00_PageContentPlaceHolder_grvwList",
     "poster_max_height": 900,
     "closed_status": ["마감", "접수마감", "조기마감", "종료", "모집마감"]
+  },
+  "notices": {
+    "enabled": true,
+    "display": {
+      "title": "취업진로 공지사항",
+      "school_name": "",
+      "slide_seconds": 12,
+      "max_items": 30
+    },
+    "url": "https://capd.jnu.ac.kr/Board/Board.aspx?BoardID=2",
+    "table_id": "ctl00_PageContentPlaceHolder_ctl00_grvwList",
+    "days": 7,
+    "max_pages": 5,
+    "image_max_height": 900,
+    "exclude_keywords": []
   }
 }
