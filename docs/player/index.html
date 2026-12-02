@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IPTV 플레이어</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
+  .layer { position: absolute; top: 0; left: 0; right: 0; bottom: 0; opacity: 0; transition: opacity .7s ease; }
+  .layer.on { opacity: 1; }
+  .layer iframe { width: 100%; height: 100%; border: 0; display: block; background: #000; }
+  .layer img, .layer video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+  #wait { position: fixed; top: 50%; left: 0; right: 0; transform: translateY(-50%); text-align: center;
+          color: #777; font: 28px/1.5 "Malgun Gothic", sans-serif; }
+  #dbg { position: fixed; left: 10px; bottom: 10px; z-index: 9; display: none; white-space: pre;
+         font: 15px/1.45 "Malgun Gothic", sans-serif; color: #fff; background: rgba(0,0,0,.72);
+         padding: 8px 12px; border-radius: 6px; }
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="wait">잠시 후 화면이 표시됩니다</div>
+<div id="dbg"></div>
+<script>
+/*
+ * IPTV 재생목록 플레이어
+ *   주소: …/player/?screen=TV1      (TV마다 screen 이름만 다르게)
+ *   점검: …/player/?screen=TV1&debug=1   (왼쪽 아래에 지금 재생 중인 항목과 남은 시간 표시)
+ *   시험: …/player/?csv=test.csv          (시트 대신 CSV 파일로 재생)
+ *
+ * 구글 시트 '재생목록' 탭의 각 줄이 하나의 콘텐츠다.
+ *   화면 | 순서 | 콘텐츠 | 재생(초) | 시작일 | 종료일 | 요일 | 시간대 | 사용 | 종류 | 메모
+ * 콘텐츠: 채용공고 / 취업프로그램 / 공지사항, 또는 이미지·영상·웹페이지 주소(구글 드라이브 공유 링크, 유튜브 포함)
+ */
+(function () {
+  'use strict';
+
+  var CFG = window.PLAYER_CONFIG || {};
+  var qs = new URLSearchParams(location.search);
+  var SCREEN = (qs.get('screen') || 'TV1').trim();
+  var DEBUG = qs.has('debug');
+  var CSV = qs.get('csv');
+  var SHEET_ID = (qs.get('sheet') || CFG.SHEET_ID || '').trim();
+  var SITE = new URL('../', location.href);           // …/CNUCAREER_iptv1/
+  var CACHE_KEY = 'iptv-player-rows';
+
+  var BUILTIN = {
+    jobs:     { name: '채용공고',     url: '',          json: 'jobs.json',              list: 'jobs',  due: 'deadline',  per: 'cards_per_slide', sec: 12 },
+    programs: { name: '취업프로그램', url: 'programs/', json: 'programs/programs.json', list: 'items', due: 'apply_end', per: null,              sec: 15 },
+    notices:  { name: '공지사항',     url: 'notices/',  json: 'notices/notices.json',   list: 'items', due: 'due',       per: null,              sec: 12 }
+  };
+  var ALIAS = { '채용공고': 'jobs', '채용': 'jobs', '취업프로그램': 'programs', '프로그램': 'programs',
+                '채용설명회': 'programs', '공지사항': 'notices', '공지': 'notices' };
+
+  var stage = document.getElementById('stage');
+  var rows = [];              // 시트의 모든 줄 (필터 전)
+  var source = '없음';
+  var loadedAt = 0;
+  var lastKey = null, lastPos = -1;
+  var cur = null;             // { item, layer, ends }
+  var timer = null;
+  var bootDay = new Date().toDateString();
+
+  /* ---------- 재생목록 읽기 ---------- */
+
+  var HEAD = { '화면': 'screen', '순서': 'order', '콘텐츠': 'content', '컨텐츠': 'content', '내용': 'content',
+               '재생': 'seconds', '재생시간': 'seconds', '시간초': 'seconds', '시작일': 'start', '시작': 'start',
+               '종료일': 'end', '종료': 'end', '요일': 'days', '시간대': 'hours', '사용': 'use', '종류': 'type' };
+
+  function headKey(h) { return HEAD[String(h || '').replace(/\(.*?\)|\s/g, '')] || null; }
+
+  function toRows(header, data) {
+    var keys = header.map(headKey);
+    var out = [];
+    data.forEach(function (cells, n) {
+      var r = { line: n + 2 };
+      keys.forEach(function (k, i) { if (k) r[k] = cells[i] == null ? '' : cells[i]; });
+      if (String(r.content || '').trim()) out.push(r);
+    });
+    return out;
+  }
+
+  function loadSheet() {
+    return new Promise(function (resolve, reject) {
+      var cb = '__gviz' + Date.now();
+      var s = document.createElement('script');
+      var t = setTimeout(function () { done(); reject(new Error('시간 초과')); }, 15000);
+      function done() { clearTimeout(t); window[cb] = function () {}; s.remove(); }
+      window[cb] = function (res) {
+        done();
+        if (!res || res.status === 'error' || !res.table) {
+          return reject(new Error((res && res.errors && res.errors[0] && res.errors[0].detailed_message) || '시트 오류'));
+        }
+        var cols = res.table.cols.map(function (c) { return c.label; });
+        var data = res.table.rows.map(function (r) { return (r.c || []).map(cell); });
+        if (!cols.some(headKey) && data.length) { cols = data.shift().map(String); }  // 머리글을 못 알아본 경우
+        resolve(toRows(cols, data));
+      };
+      s.onerror = function () { done(); reject(new Error('연결 실패')); };
+      s.src = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(SHEET_ID) +
+              '/gviz/tq?headers=1&sheet=' + encodeURIComponent(CFG.SHEET_NAME || '재생목록') +
+              '&tqx=responseHandler:' + cb + '&t=' + Date.now();
+      document.head.appendChild(s);
+    });
+  }
+
+  function cell(c) {
+    if (!c) return '';
+    if (typeof c.v === 'boolean') return c.v;
+    if (typeof c.v === 'string' && /^Date\(/.test(c.v)) return c.v;
+    if (c.f != null) return c.f;
+    return c.v == null ? '' : c.v;
+  }
+
+  function loadCsv(url) {
+    return fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('CSV ' + r.status); return r.text(); })
+      .then(function (txt) { var t = parseCsv(txt.replace(/^﻿/, '')); return toRows(t[0] || [], t.slice(1)); });
+  }
+
+  function parseCsv(s) {
+    var out = [], row = [], f = '', q = false;
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i];
+      if (q) {
+        if (ch === '"' && s[i + 1] === '"') { f += '"'; i++; }
+        else if (ch === '"') q = false;
+        else f += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === ',') { row.push(f); f = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && s[i + 1] === '\n') i++;
+        row.push(f); f = ''; if (row.join('') !== '') out.push(row); row = [];
+      } else f += ch;
+    }
+    row.push(f); if (row.join('') !== '') out.push(row);
+    return out;
+  }
+
+  function refreshRows() {
+    var job = CSV ? loadCsv(CSV) : SHEET_ID ? loadSheet() : loadCsv('sample.csv');
+    return job.then(function (r) {
+      rows = r; loadedAt = Date.now();
+      source = CSV ? 'CSV ' + CSV : SHEET_ID ? '구글 시트' : 'sample.csv (시트 미설정)';
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ rows: r, at: loadedAt })); } catch (e) {}
+      return true;
+    }).catch(function (e) {
+      if (!loadedAt) {      // 처음 켤 때 실패하면 마지막으로 받아 둔 목록 사용
+        try {
+          var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+          if (c && c.rows) { rows = c.rows; loadedAt = c.at; }
+        } catch (x) {}
+      }
+      source = '오류: ' + e.message + (rows.length ? ' → 마지막 목록 사용' : '');
+      return false;
+    });
+  }
+
+  /* ---------- 일정 판단 ---------- */
+
+  function parseDate(v) {
+    if (v === '' || v == null) return null;
+    var s = String(v), m = s.match(/^Date\((\d+),(\d+),(\d+)/);
+    if (m) return new Date(+m[1], +m[2], +m[3]);
+    var n = s.match(/\d+/g);
+    if (!n) return null;
+    if (n.length >= 3) return new Date(n[0].length === 2 ? 2000 + +n[0] : +n[0], n[1] - 1, +n[2]);
+    if (n.length === 2) return new Date(new Date().getFullYear(), n[0] - 1, +n[1]);
+    return null;
+  }
+
+  var DOW = { '일': 0, '월': 1, '화': 2, '수': 3, '목': 4, '금': 5, '토': 6 };
+  function dayOk(v, now) {
+    var s = String(v || '').replace(/\s|요일/g, '');
+    if (!s || s === '매일' || s === '전체') return true;
+    var d = now.getDay();
+    if (s === '평일') return d >= 1 && d <= 5;
+    if (s === '주말') return d === 0 || d === 6;
+    var ok = false;
+    s.split(/[,\/·]/).forEach(function (p) {
+      var m = p.match(/^([일월화수목금토])[~\-]([일월화수목금토])$/);
+      if (m) {
+        var a = DOW[m[1]], b = DOW[m[2]];
+        if (a <= b ? d >= a && d <= b : d >= a || d <= b) ok = true;
+      } else {
+        for (var i = 0; i < p.length; i++) if (DOW[p[i]] === d) ok = true;
+      }
+    });
+    return ok;
+  }
+
+  function hourOk(v, now) {
+    var s = String(v || '').trim();
+    if (!s) return true;
+    var t = now.getHours() * 60 + now.getMinutes(), any = false, ok = false;
+    s.split(/,/).forEach(function (p) {
+      var m = p.match(/(\d{1,2})(?::(\d{2}))?\D+(\d{1,2})(?::(\d{2}))?/);
+      if (!m) return;
+      any = true;
+      var a = +m[1] * 60 + +(m[2] || 0), b = +m[3] * 60 + +(m[4] || 0);
+      if (a <= b ? t >= a && t < b : t >= a || t < b) ok = true;
+    });
+    return !any || ok;
+  }
+
+  function useOk(v) {
+    if (v === false) return false;
+    return !/^(false|x|n|no|0|미사용|안함|중지)$/i.test(String(v).trim());
+  }
+
+  function screenOk(v) {
+    var s = String(v || '').trim();
+    if (!s || s === '전체' || s === '모두') return true;
+    return s.split(/[,\/\s]+/).some(function (x) { return x.toUpperCase() === SCREEN.toUpperCase(); });
+  }
+
+  function activeRows(now) {
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return rows.filter(function (r) {
+      if (!useOk(r.use) || !screenOk(r.screen)) return false;
+      var a = parseDate(r.start), b = parseDate(r.end);
+      if (a && today < a) return false;
+      if (b && today > b) return false;
+      return dayOk(r.days, now) && hourOk(r.hours, now);
+    }).sort(function (x, y) {
+      var a = parseFloat(x.order), b = parseFloat(y.order);
+      if (isNaN(a)) a = 1e9; if (isNaN(b)) b = 1e9;
+      return a - b || x.line - y.line;
+    }).map(toItem);
+  }
+
+  /* ---------- 콘텐츠 종류 ---------- */
+
+  function toItem(r) {
+    var c = String(r.content).trim();
+    var it = { key: r.line + '|' + c, label: c, seconds: parseFloat(r.seconds) || 0 };
+    var typ = String(r.type || '').trim();
+    var b = ALIAS[c.replace(/\s/g, '')];
+    if (b) { it.kind = 'page'; it.builtin = BUILTIN[b]; it.url = new URL(BUILTIN[b].url, SITE).href; it.label = BUILTIN[b].name; return it; }
+
+    var url = new URL(c, SITE).href;
+    var drive = c.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/);
+    var yt = c.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
+    var path = url.split(/[?#]/)[0].toLowerCase();
+    var isVid = /영상|동영상|video/i.test(typ), isImg = /이미지|사진|image/i.test(typ), isWeb = /웹|web|페이지/i.test(typ);
+
+    if (yt) {
+      it.kind = 'page';
+      it.url = 'https://www.youtube.com/embed/' + yt[1] + '?autoplay=1&mute=1&controls=0&loop=1&playlist=' + yt[1];
+      if (!it.seconds) it.seconds = 60;
+    } else if (drive && isVid) {
+      it.kind = 'page'; it.url = 'https://drive.google.com/file/d/' + drive[1] + '/preview';
+      if (!it.seconds) it.seconds = 60;
+    } else if (drive && !isWeb) {
+      it.kind = 'image'; it.url = 'https://drive.google.com/thumbnail?id=' + drive[1] + '&sz=w1920';
+    } else if (isVid || (!isImg && !isWeb && /\.(mp4|webm|m4v|mov|ogv)$/.test(path))) {
+      it.kind = 'video'; it.url = url;
+    } else if (isImg || (!isWeb && /\.(jpe?g|png|gif|webp|bmp|svg)$/.test(path))) {
+      it.kind = 'image'; it.url = url;
+    } else {
+      it.kind = 'page'; it.url = url;
+    }
+    if (!it.seconds && it.kind !== 'video') it.seconds = 15;
+    return it;
+  }
+
+  function fallbackItem() {
+    return toItem({ line: 0, content: CFG.FALLBACK || '채용공고', seconds: '' });
+  }
+
+  /* ---------- 재생 ---------- */
+
+  function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+
+  function withTimeout(p, ms) {
+    return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, ms); })]);
+  }
+
+  /* 기본 화면은 json을 읽어 '한 바퀴' 길이를 계산. 표시할 항목이 0건이면 건너뜀(0 반환). */
+  function duration(it) {
+    if (!it.builtin) return Promise.resolve(it.seconds || null);
+    var b = it.builtin;
+    return withTimeout(fetch(new URL(b.json, SITE).href + '?t=' + Date.now(), { cache: 'no-store' }), 10000)
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        var today = ymd(new Date()), all = d[b.list] || [], n = 0;
+        for (var i = 0; i < all.length; i++) { var due = all[i][b.due]; if (!due || due >= today) n++; }
+        if (!n) return 0;
+        if (it.seconds) return it.seconds;
+        var slides = b.per ? Math.ceil(n / (d[b.per] || 4)) : n;
+        return Math.max(10, slides * (d.slide_seconds || b.sec));
+      })
+      .catch(function () { return 0; });
+  }
+
+  /* 다른 사이트 웹페이지: 미리 접속해 보고 안 되면 건너뜀 (크롬 오류 화면이 TV에 뜨는 것 방지) */
+  function reachable(url) {
+    if (new URL(url).origin === location.origin) return Promise.resolve(true);
+    return withTimeout(fetch(url, { mode: 'no-cors', cache: 'no-store' }), 8000)
+      .then(function () { return true; }, function () { return false; });
+  }
+
+  function prepare(it) {
+    var layer = document.createElement('div');
+    layer.className = 'layer';
+    return new Promise(function (resolve) {
+      var settled = false;
+      function ok() { if (!settled) { settled = true; resolve(layer); } }
+      function fail() { if (!settled) { settled = true; layer.remove(); resolve(null); } }
+      if (it.kind === 'image') {
+        var img = new Image();
+        img.onload = function () { layer.appendChild(img); stage.appendChild(layer); ok(); };
+        img.onerror = fail;
+        setTimeout(fail, 20000);
+        img.src = it.url;
+      } else if (it.kind === 'video') {
+        var v = document.createElement('video');
+        v.muted = true; v.playsInline = true; v.preload = 'auto';
+        v.oncanplay = ok; v.onerror = fail;
+        setTimeout(fail, 30000);
+        layer.appendChild(v); stage.appendChild(layer);
+        v.src = it.url;
+      } else {
+        reachable(it.url).then(function (yes) {
+          if (!yes) return fail();
+          var f = document.createElement('iframe');
+          f.setAttribute('allow', 'autoplay; fullscreen');
+          f.setAttribute('scrolling', 'no');
+          f.onload = ok;
+          setTimeout(ok, 12000);          // 느려도 12초 뒤에는 보여 줌
+          layer.appendChild(f); stage.appendChild(layer);
+          f.src = it.url;
+        });
+      }
+    });
+  }
+
+  function show(it, layer, secs) {
+    var old = cur;
+    void layer.offsetWidth;
+    layer.classList.add('on');
+    document.getElementById('wait').style.display = 'none';
+    var v = layer.querySelector('video');
+    if (v) { v.currentTime = 0; v.play().catch(function () {}); }
+    if (old) setTimeout(function () {
+      var ov = old.layer.querySelector('video'); if (ov) ov.pause();
+      old.layer.remove();
+    }, 900);
+
+    if (it.kind === 'video' && !secs) {
+      secs = 1800;                                       // 길이를 안 적은 영상: 끝날 때까지 (최대 30분)
+      v.onended = function () { clearTimeout(timer); next(); };
+      if (isFinite(v.duration) && v.duration > 0) secs = Math.min(1800, Math.ceil(v.duration) + 2);
+    }
+    cur = { item: it, layer: layer, ends: Date.now() + secs * 1000 };
+    clearTimeout(timer);
+    timer = setTimeout(next, secs * 1000);
+  }
+
+  var busy = false;
+  function next() {
+    if (busy) return;
+    if (new Date().toDateString() !== bootDay) { location.reload(); return; }   // 하루 한 번 새로 고침
+    busy = true;
+    clearTimeout(timer);
+    var list = activeRows(new Date());
+    if (!list.length) list = [fallbackItem()];
+    var pos = -1;
+    for (var i = 0; i < list.length; i++) if (list[i].key === lastKey) pos = i;
+    var start = pos >= 0 ? pos + 1 : lastPos + 1;
+    var tries = 0;
+
+    (function attempt() {
+      if (tries >= list.length) {                       // 전부 실패: 지금 화면 유지, 30초 뒤 다시
+        busy = false;
+        if (cur) cur.ends = Date.now() + 30000;
+        timer = setTimeout(next, 30000);
+        return;
+      }
+      var p = (start + tries) % list.length, it = list[p];
+      tries++;
+      duration(it).then(function (secs) {
+        if (secs === 0) return attempt();
+        return prepare(it).then(function (layer) {
+          if (!layer) return attempt();
+          lastKey = it.key; lastPos = p; busy = false;
+          show(it, layer, secs);
+        });
+      });
+    })();
+  }
+
+  /* ---------- 점검 표시 (?debug=1) ---------- */
+
+  function debug() {
+    var el = document.getElementById('dbg');
+    el.style.display = 'block';
+    setInterval(function () {
+      var now = new Date(), list = activeRows(now), lines = [];
+      lines.push('화면 ' + SCREEN + '  ·  재생목록: ' + source);
+      lines.push('목록 갱신: ' + (loadedAt ? Math.round((Date.now() - loadedAt) / 60000) + '분 전' : '없음') +
+                 '  ·  지금 시간에 해당하는 항목 ' + list.length + '개 (전체 ' + rows.length + '줄)');
+      if (cur) lines.push('▶ ' + cur.item.label + ' (' + cur.item.kind + ')  남은 ' +
+                          Math.max(0, Math.round((cur.ends - Date.now()) / 1000)) + '초');
+      list.forEach(function (it) { lines.push((cur && it.key === cur.item.key ? '  ● ' : '  ○ ') + it.label); });
+      el.textContent = lines.join('\n');
+    }, 1000);
+  }
+
+  /* ---------- 시작 ---------- */
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function () {});
+  }
+  if (DEBUG) debug();
+
+  refreshRows().then(function (ok) {
+    next();
+    setInterval(refreshRows, (CFG.REFRESH_MINUTES || 5) * 60000);
+    if (!ok) {                                          // 부팅 직후 인터넷이 늦게 붙는 경우: 1분마다 재시도
+      var retry = setInterval(function () {
+        refreshRows().then(function (ok2) { if (ok2) clearInterval(retry); });
+      }, 60000);
+    }
+  });
+})();
+</script>
+</body>
+</html>
