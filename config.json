@@ -1,6 +1,7 @@
 {
   "display": {
-    "title": "이번 주 채용공고",
+    "title": "오늘의 채용공고",
+    "list_title": "오늘 채용공고 목록",
     "school_name": "",
     "cards_per_slide": 4,
     "slide_seconds": 12,

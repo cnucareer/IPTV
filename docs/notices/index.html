@@ -76,7 +76,7 @@
 <style>
   #listview { display: none; position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
   #lv-head { position: absolute; left: 0; right: 0; top: 136px; text-align: center; }
-  #lv-head h1 { margin: 0; font-size: 58px; font-weight: bold; color: #fddebc; letter-spacing: 1px; }
+  #lv-head h1 { margin: 0; font-size: 58px; font-weight: bold; color: #fddebc; letter-spacing: 1px; line-height: 1.15; }
   #lv-sub { margin-top: 4px; font-size: 25px; color: #d9c4a3; }
   #lv-sub b { color: #fddebc; }
   #lv-panel { position: absolute; left: 260px; top: 262px; width: 1400px; height: 654px; background: #fff6e8;
@@ -90,6 +90,10 @@
   #lv-table .lv-t { font-weight: bold; }
   #lv-table .lv-muted { color: #8a6d4a; }
   #lv-table .lv-urgent { color: #ae0f14; font-weight: bold; }
+  /* 마감 배지: 상세 카드의 D-day 표시와 같은 모양 (테두리 원 안 글자, 3일 이내면 빨강) */
+  .lv-dd { display: inline-block; padding: 0 12px; border: 2px solid #02361c; border-radius: 16px; color: #02361c;
+           font-size: 21px; font-weight: bold; line-height: 28px; margin-right: 6px; }
+  .lv-dd.urgent { color: #ae0f14; border-color: #ae0f14; }
   .lv-tag { display: inline-block; padding: 1px 12px; border-radius: 14px; color: #ffffff; font-size: 20px; font-weight: bold; }
   #lv-foot { position: absolute; left: 0; right: 0; top: 934px; text-align: center; font-size: 24px; color: #fddebc; }
   #lv-foot .pill { display: inline-block; padding: 8px 28px; border-radius: 26px; background: #ae0f14; color: #fddebc;
@@ -131,7 +135,7 @@ function renderList(spec) {
   document.getElementById('lv-sub').innerHTML = spec.sub;
   document.getElementById('lv-foot').innerHTML =
     '<span class="pill">전체 목록 ' + (spec.page + 1) + ' / ' + spec.pages + '</span>' +
-    (spec.foot || '다음 화면부터 하나씩 자세히 보여드려요');
+    (spec.foot || '목록페이지가 끝나면 상세페이지가 시작돼요');
 }
 
 function lvTag(text, color) { return '<span class="lv-tag" style="background:' + color + '">' + text + '</span>'; }

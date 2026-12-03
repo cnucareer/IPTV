@@ -13,8 +13,10 @@
   배경 #02361C / 크림 #FDDEBC / 카드 #FFF6E8 / 빨강 #AE0F14 / 분홍 #EBA9AE
 -->
 <style>
+  /* KoPub World 돋움체 (build.py가 화면에 쓰인 글자만 담아 넣음) */
+  /*__FONTS__*/
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #02361c; overflow: hidden; }
-  body { font-family: "Malgun Gothic", "맑은 고딕", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #fddebc; }
+  body { font-family: "KoPubWorldDotum", "KoPubWorld돋움체 Medium", "Malgun Gothic", "맑은 고딕", sans-serif; color: #fddebc; }
   /* 1920x1080 기준으로 그리고 화면 크기에 맞춰 확대/축소 */
   #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; margin: -540px 0 0 -960px;
            background: #02361c; overflow: hidden;
@@ -22,7 +24,7 @@
   .deco { position: absolute; display: block; border: 0; }
 
   #head { position: absolute; left: 0; right: 0; top: 140px; text-align: center; }
-  #head h1 { margin: 0; font-size: 70px; font-weight: bold; letter-spacing: 2px; color: #fddebc; }
+  #head h1 { margin: 0; font-size: 70px; font-weight: bold; letter-spacing: 2px; color: #fddebc; line-height: 1.1; }
   #head h1 small { display: block; font-size: 28px; color: #eba9ae; letter-spacing: 0; margin-bottom: 4px; }
   #meta { margin-top: 6px; font-size: 26px; color: #d9c4a3; }
   #meta b { color: #fddebc; }
@@ -41,8 +43,8 @@
   .title.one { height: 42px; white-space: nowrap; text-overflow: ellipsis; }
   .details { margin-top: 4px; font-size: 22px; color: #8a6d4a; white-space: nowrap; overflow: hidden; }
   .details span { margin-right: 20px; }
-  .qr { position: absolute; right: 30px; top: 18px; width: 160px; text-align: center; font-size: 17px; color: #8a6d4a; font-weight: bold; }
-  .qr .box { width: 160px; height: 160px; background: #ffffff; border: 2px solid #ead7bb; border-radius: 14px; padding: 8px; margin-bottom: 2px;
+  .qr { position: absolute; right: 30px; top: 30px; width: 160px; }
+  .qr .box { width: 160px; height: 160px; background: #ffffff; border: 2px solid #ead7bb; border-radius: 14px; padding: 8px;
              -moz-box-sizing: border-box; box-sizing: border-box; }
   .qr svg { display: block; width: 140px; height: 140px; }
 
@@ -70,7 +72,7 @@
   <div id="grid"></div>
   <div id="empty">이번 주 등록된 채용공고가 없습니다.</div>
   <div id="foot">
-    <div class="notice">전남대 포털 로그인 후 QR코드 실행</div>
+    <div class="notice">전남대학교 포털 로그인 후 QR코드 스캔으로 상세보기</div>
     <div class="sub"><span id="legend"></span><span id="dots"></span></div>
   </div>
 </div>
@@ -128,7 +130,7 @@ function card(j, slot, no) {
     '<div class="company">' + (esc(j.company) || '&nbsp;') + '</div>' +
     '<div class="title' + (det.length ? ' one' : '') + '">' + esc(j.title) + '</div>' +
     (det.length ? '<div class="details"><span>' + det.join('</span><span>') + '</span></div>' : '') + '</div>' +
-    (j.qr ? '<div class="qr"><div class="box">' + j.qr + '</div>상세보기</div>' : '') +
+    (j.qr ? '<div class="qr"><div class="box">' + j.qr + '</div></div>' : '') +
     '</div>';
 }
 
@@ -148,7 +150,7 @@ function listRow(j, no) {
           lvTag(esc(catOf(j)), esc(colorOf(j))),
           esc(j.company),
           '<span class="lv-t">' + esc(j.title) + '</span>',
-          '<span class="' + (d.urgent ? 'lv-urgent' : '') + '">' + d.text + '</span>' +
+          '<span class="lv-dd' + (d.urgent ? ' urgent' : '') + '">' + d.text + '</span>' +
           (j.deadline ? ' <span class="lv-muted">' + esc(j.deadline.slice(5).replace('-', '/')) + '</span>' : '')];
 }
 
@@ -163,7 +165,7 @@ function render() {
     var list = [];
     for (var r = page * rows; r < Math.min(n, (page + 1) * rows); r++) list.push(listRow(jobs[r], r + 1));
     renderList({
-      title: esc(DATA.title) + ' · 전체 목록',
+      title: esc(DATA.list_title || (DATA.title + ' · 전체 목록')),
       sub: '업데이트 <b>' + esc(DATA.updated) + '</b> &nbsp;·&nbsp; 총 <b>' + n + '</b>건',
       cols: [[80, '번호'], [150, '구분'], [290, '회사'], [610, '공고 제목'], [210, '마감']],
       rows: list, page: page, pages: lp

@@ -108,12 +108,55 @@ def list_settings(disp):
     return {"list_rows": disp.get("list_rows", 14), "list_seconds": disp.get("list_seconds", 20)}
 
 
+# 화면 글꼴: KoPub World 돋움체. TV(미니PC)에는 설치돼 있지 않으므로, 화면에 쓰인 글자만 골라
+# 작은 woff로 만들어 페이지 안에 넣는다. fonts/ 폴더는 저장소에 올리지 않는다(.gitignore).
+FONT_FAMILY = "KoPubWorldDotum"
+FONT_FILES = (("normal", "KoPubWorld Dotum Medium.ttf"), ("bold", "KoPubWorld Dotum Bold.ttf"))
+
+
+def font_css(text):
+    """text에 나오는 글자만 담은 @font-face CSS. 폰트나 fonttools가 없으면 빈 문자열(맑은 고딕으로 표시)."""
+    import base64
+
+    try:
+        from fontTools import subset
+        from fontTools.ttLib import TTFont
+    except ImportError:
+        log("글꼴: fonttools가 없어 기본 글꼴로 표시합니다 (python -m pip install fonttools)")
+        return ""
+    chars = set(text) | {chr(c) for c in range(0x20, 0x7F)} | set("·…~–—「」『』★※")
+    css = []
+    for weight, fname in FONT_FILES:
+        path = ROOT / "fonts" / fname
+        if not path.exists():
+            log(f"글꼴: {path} 없음 → 기본 글꼴로 표시")
+            return ""
+        font = TTFont(str(path))
+        opts = subset.Options()
+        opts.flavor = "woff"          # IE11이 읽을 수 있는 형식
+        opts.layout_features = ["*"]
+        opts.name_IDs = ["*"]
+        opts.drop_tables += ["FFTM"]  # 쓰지 않는 표 (안 빼면 경고만 출력됨)
+        sub = subset.Subsetter(opts)
+        sub.populate(text="".join(sorted(chars)))
+        sub.subset(font)
+        buf = io.BytesIO()
+        font.flavor = "woff"
+        font.save(buf)
+        uri = "data:application/font-woff;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+        css.append("@font-face { font-family: '%s'; font-style: normal; font-weight: %s; src: url(%s) format('woff'); }"
+                   % (FONT_FAMILY, weight, uri))
+    return "\n".join(css)
+
+
 def render_template(name, data):
-    """templates/<name> + 공통 목록 조각(_list.html) + 그림(data URI) + 데이터 → 완성된 html."""
+    """templates/<name> + 공통 목록 조각(_list.html) + 글꼴 + 그림(data URI) + 데이터 → 완성된 html."""
     tpl = (ROOT / "templates" / name).read_text(encoding="utf-8")
     part = (ROOT / "templates" / "_list.html").read_text(encoding="utf-8")
     tpl = tpl.replace("<!--__LIST__-->", part)
     payload = json.dumps(data, ensure_ascii=False)
+    if "/*__FONTS__*/" in tpl:   # 이 자리를 둔 템플릿만 KoPub 글꼴을 쓴다
+        tpl = tpl.replace("/*__FONTS__*/", font_css(tpl + payload))
     return embed_assets(tpl).replace("/*__DATA__*/null", payload.replace("</", "<\\/"))
 
 
@@ -181,6 +224,7 @@ def main():
     data = {
         "updated": f"{today.isoformat()}({WEEKDAYS[today.weekday()]})",
         "title": cfg["display"].get("title", "채용공고"),
+        "list_title": cfg["display"].get("list_title", ""),
         "school_name": cfg["display"].get("school_name", ""),
         "cards_per_slide": cfg["display"].get("cards_per_slide", 4),
         "slide_seconds": cfg["display"].get("slide_seconds", 12),
