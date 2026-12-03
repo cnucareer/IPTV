@@ -1,4 +1,4 @@
-"""채용공고 수집 → 합치기 → docs/index.html, docs/jobs.json 생성.
+"""채용공고 수집 → 합치기 → docs/job/index.html, docs/job/jobs.json 생성 (docs/index.html은 job/으로 넘기는 페이지).
 
 사용법:
   python build.py           # 실제 수집
@@ -101,6 +101,22 @@ def embed_assets(html):
             uri = f"data:{mime};base64," + base64.b64encode(f.read_bytes()).decode("ascii")
             html = html.replace(ref, uri)
     return html
+
+
+# docs/index.html: 사이트 첫 주소로 들어오면 채용공고(job/)로 넘긴다. IE11에서도 되게 meta refresh + ES5.
+ROOT_REDIRECT = """<!doctype html>
+<html lang="ko">
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta charset="utf-8">
+<meta http-equiv="refresh" content="0; url=job/">
+<title>채용공고로 이동</title>
+<style>html, body { margin: 0; height: 100%; background: #02361c; }</style>
+<script>location.replace('job/' + location.search);</script>
+</head>
+<body></body>
+</html>
+"""
 
 
 def list_settings(disp):
@@ -233,11 +249,18 @@ def main():
         "jobs": jobs,
     }
 
-    DOCS.mkdir(exist_ok=True)
-    (DOCS / "jobs.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-    (DOCS / "index.html").write_text(render_template("index.html", data), encoding="utf-8")
+    # 채용공고는 …/IPTV/job/ (공지사항 notices/, 프로그램 programs/와 같은 모양). 2026-12-03 사이트 루트에서 옮김
+    out = DOCS / "job"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "jobs.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    (out / "index.html").write_text(render_template("index.html", data), encoding="utf-8")
+    # 사이트 첫 주소(…/IPTV/)는 예전 링크를 위해 job/으로 넘겨 주는 작은 페이지
+    (DOCS / "index.html").write_text(ROOT_REDIRECT, encoding="utf-8")
+    old_json = DOCS / "jobs.json"
+    if old_json.exists():
+        old_json.unlink()
     (DOCS / ".nojekyll").write_text("", encoding="utf-8")
-    log(f"완료: 공고 {len(jobs)}건 → {DOCS / 'index.html'}")
+    log(f"완료: 공고 {len(jobs)}건 → {out / 'index.html'}")
 
     if not jobs:
         return 1

@@ -46,7 +46,7 @@
   var CACHE_KEY = 'iptv-player-rows';
 
   var BUILTIN = {
-    jobs:     { name: '채용공고',     url: '',          json: 'jobs.json',              list: 'jobs',  due: 'deadline',  per: 'cards_per_slide', sec: 12 },
+    jobs:     { name: '채용공고',     url: 'job/',      json: 'job/jobs.json',             list: 'jobs',  due: 'deadline',  per: 'cards_per_slide', sec: 12 },
     programs: { name: '취업프로그램', url: 'programs/', json: 'programs/programs.json', list: 'items', due: 'apply_end', per: null,              sec: 15 },
     notices:  { name: '공지사항',     url: 'notices/',  json: 'notices/notices.json',   list: 'items', due: 'due',       per: null,              sec: 12 }
   };
@@ -256,6 +256,8 @@
       Object.keys(BUILTIN).forEach(function (k) {
         sites.forEach(function (s) { if (bare === norm(new URL(BUILTIN[k].url, s).href)) b = k; });
       });
+      // 사이트 첫 주소(…/IPTV/, 예전 …/CNUCAREER_iptv1/)는 채용공고 (2026-12-03에 job/으로 옮기기 전 주소)
+      sites.forEach(function (s) { if (bare === norm(s)) b = 'jobs'; });
     }
     if (b) { it.kind = 'page'; it.builtin = BUILTIN[b]; it.url = new URL(BUILTIN[b].url, SITE).href; it.label = BUILTIN[b].name; return it; }
 
