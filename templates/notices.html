@@ -79,7 +79,7 @@
   <div id="card"></div>
   <div id="empty">새로 올라온 공지사항이 없습니다.</div>
   <div id="foot">
-    <div class="notice">전남대 포털 로그인 후 QR코드로 자세히 보기</div><span id="dots"></span>
+    <div class="notice">전남대학교 포털 로그인 후 QR코드 스캔</div><span id="dots"></span>
   </div>
 </div>
 <script>
@@ -128,7 +128,6 @@ function show(x, no) {
   var tall = isTall(x), tags = '<span class="tag no">No.' + no + '</span>';
   if (x.pinned) tags += '<span class="tag pin">공지</span>';
   else if (x.date && daysTo(x.date) === 0) tags += '<span class="tag">오늘 올라온 글</span>';
-  if (x.date) tags += '<span class="tag line">' + mdw(x.date) + ' 게시</span>';
   if (x.due) {
     var n = daysTo(x.due);
     tags += '<span class="tag line' + (n <= 3 ? ' urgent' : '') + '">~' + mdw(x.due) + ' 마감 · ' + (n === 0 ? 'D-DAY' : 'D-' + n) + '</span>';
@@ -148,7 +147,7 @@ function show(x, no) {
     (x.org ? '<div class="org">' + esc(x.org) + '</div>' : '<div style="height:12px"></div>') +
     '<div class="title">' + esc(x.title) + '</div>' +
     '</div>' + media +
-    (x.qr ? '<div class="qr"><div class="box">' + x.qr + '</div>공지 자세히 보기</div>' : '');
+    (x.qr ? '<div class="qr"><div class="box">' + x.qr + '</div>자세히 보기</div>' : '');
 }
 
 /* 주중에 마감일이 지난 공지는 화면에서 빼기 */
@@ -161,24 +160,11 @@ function liveItems() {
   return out;
 }
 
-/* 목록 한 줄: 번호 | 공지기관 | 제목 (고정 공지는 앞에 '공지' 배지) | 기간 (마감일이 있는 공지만, 게시일은 안 씀) */
+/* 목록 한 줄: 번호 | 공지기관 | 제목 (고정 공지는 앞에 '공지' 배지). 기간은 안 보여준다 (마감된 글은 빌드 때 빠짐) */
 function listRow(x, no) {
-  var period = '';
-  var to = x.due || x.p_to;
-  if (to) {
-    var from = '';
-    if (x.p_from && x.p_from !== to) {
-      var f = toDate(x.p_from);
-      from = (f.getMonth() + 1) + '/' + f.getDate() + ' ';
-    }
-    var left = daysTo(to);
-    period = left < 0 ? '<span class="lv-muted">' + from + '~ ' + mdw(to) + ' 마감</span>'
-                      : '<span class="' + (left <= 3 ? 'lv-urgent' : '') + '">' + from + '~ ' + mdw(to) + '</span>';
-  }
   return ['<span class="lv-no">' + no + '</span>',
           esc(x.org || x.writer || ''),
-          (x.pinned ? lvTag('공지', '#ae0f14') + ' ' : '') + '<span class="lv-t">' + esc(x.title) + '</span>',
-          period];
+          (x.pinned ? lvTag('공지', '#ae0f14') + ' ' : '') + '<span class="lv-t">' + esc(x.title) + '</span>'];
 }
 
 /* 한 바퀴 = 전체 목록 (14건씩) → 1건씩 상세. 목록이면 'list', 상세면 'detail'을 돌려준다 */
@@ -194,7 +180,7 @@ function render() {
     renderList({
       title: esc(DATA.list_title || (DATA.title + ' · 전체 목록')),
       sub: '업데이트 <b>' + esc(DATA.updated) + '</b> &nbsp;·&nbsp; 공지 <b>' + n + '</b>건',
-      cols: [[80, '번호'], [280, '공지기관'], [700, '제목'], [280, '기간']],
+      cols: [[80, '번호'], [300, '공지기관'], [960, '제목']],
       rows: list, page: page, pages: lp
     });
     lvToggle(true, ['head', 'card', 'empty', 'foot']);
