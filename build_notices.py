@@ -61,9 +61,20 @@ def sample_items():
             for i, (p, o, ti, w, dt, due, b) in enumerate(rows)]
 
 
+# 제목 대괄호가 기관이 아니라 대상('[재학생 전체]')이면 공지기관은 작성 부서로 쓴다
+AUDIENCE_WORDS = ("재학생", "졸업생", "학부생", "대학원생", "신입생", "휴학생", "전체")
+
+
+def fix_org(x):
+    org = x.get("org") or ""
+    if not org or any(w in org for w in AUDIENCE_WORDS):
+        x["org"] = x.get("writer") or org
+
+
 def select(items, max_items):
     today = date.today().isoformat()
-    live = [x for x in items if not (x.get("due") and x["due"] < today)]
+    # 마감이 지난 글은 최근 글이어도 뺀다 (게시판 마감일, 본문·그림에서 찾은 기간 모두)
+    live = [x for x in items if not ((x.get("due") or x.get("p_to") or "9999") < today)]
     # 고정 공지 먼저, 그다음 최신 글 순
     pinned = [x for x in live if x.get("pinned")]
     rest = sorted((x for x in live if not x.get("pinned")), key=lambda x: (x.get("date") or "", int(x.get("seq") or 0)), reverse=True)
@@ -91,6 +102,7 @@ def main():
 
     from collect.notices import find_period
     for x in items:
+        fix_org(x)
         # 목록의 '기간' 칸: 게시판 마감일이 없으면 제목·본문, 그다음 그림 속 글자(OCR)에서 찾는다
         x["p_from"], x["p_to"] = find_period(f"{x.get('full_title') or x.get('title')}\n{x.get('body') or ''}", x.get("date"))
         if not x.get("due") and not x["p_to"] and x.get("image"):

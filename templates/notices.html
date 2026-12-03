@@ -155,7 +155,8 @@ function show(x, no) {
 function liveItems() {
   var out = [], it = DATA.items || [];
   for (var i = 0; i < it.length; i++) {
-    if (!it[i].due || daysTo(it[i].due) >= 0) out.push(it[i]);
+    var end = it[i].due || it[i].p_to;
+    if (!end || daysTo(end) >= 0) out.push(it[i]);
   }
   return out;
 }
