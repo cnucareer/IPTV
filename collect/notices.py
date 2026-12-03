@@ -81,6 +81,56 @@ def due_date(title, posted):
         return ""
 
 
+_D = r"(?:(20\d{2})\s*[.년]\s*)?(\d{1,2})\s*[.월/]\s*(\d{1,2})\s*일?\.?(?:\s*\([^)]{1,3}\))?"
+_RANGE = re.compile(_D + r"\s*[~∼～\-]\s*" + _D)
+_UNTIL = re.compile(r"(?:(?:[~∼～]|(?:공고일|게시일|즉시|현재)\s*[\-]|마감\S*\s*[:.]?)\s*" + _D + r"|" + _D + r"\s*까지)")
+_PERIOD_WORDS = ("기간", "마감", "접수", "모집", "신청", "기한", "까지", "일정")
+# 지원 기간이 아닌 날짜 (계약·근무·교육 기간 등)
+_NOT_PERIOD = ("계약", "근무", "임용", "운영기간", "교육기간", "활동기간", "행사", "발표")
+
+
+def _mk(y, mo, d, posted):
+    base = int(posted[:4]) if posted else date.today().year
+    try:
+        out = date(int(y) if y else base, int(mo), int(d))
+    except ValueError:
+        return None
+    # 연도가 안 적혔는데 게시일보다 한참 앞이면 다음 해 날짜다 (12월 글의 '1.15.')
+    if not y and posted and (date.fromisoformat(posted) - out).days > 60:
+        out = date(out.year + 1, out.month, out.day)
+    return out.isoformat()
+
+
+def find_period(text, posted):
+    """제목·본문에서 기간/마감일을 찾는다 → (시작, 끝) 'YYYY-MM-DD' (없으면 '').
+    '기간·마감·접수·까지' 같은 말이 있는 줄만 본다 (행사 날짜를 마감으로 잘못 읽지 않게)."""
+    # OCR은 점을 '•'로 읽기도 한다
+    raw = [x.replace("•", ".").replace("·", ".") for x in (text or "").splitlines()]
+    # 표나 포스터에서는 '접수기간' 다음 줄에 날짜가 오기도 해서 바로 앞 줄의 말도 본다
+    lines = []
+    for i, x in enumerate(raw):
+        ctx = (raw[i - 1] if i else "") + " " + x
+        if any(w in ctx for w in _PERIOD_WORDS) and not any(w in x for w in _NOT_PERIOD):
+            lines.append(x)
+    # '시작 ~ 끝' 기간을 먼저 찾고, 없으면 '~끝' / '끝까지' / '마감: 끝'
+    for line in lines:
+        m = _RANGE.search(line)
+        if m:
+            y1, m1, d1, y2, m2, d2 = m.groups()
+            a, b = _mk(y1, m1, d1, posted), _mk(y2 or y1, m2, d2, posted)
+            if a and b and a <= b:
+                return a, b
+    for line in lines:
+        m = _UNTIL.search(line)
+        if m:
+            g = m.groups()
+            y, mo, d = g[0:3] if g[1] else g[3:6]
+            b = _mk(y, mo, d, posted)
+            if b:
+                return "", b
+    return "", ""
+
+
 def body_text(raw, title):
     """#boardContent 글에서 제목·작성자·첨부파일·버튼 줄을 빼고 본문만 남긴다."""
     lines = [" ".join(x.split()) for x in (raw or "").replace("\xa0", " ").splitlines()]

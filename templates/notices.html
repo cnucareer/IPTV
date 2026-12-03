@@ -163,8 +163,16 @@ function liveItems() {
 /* 목록 한 줄: 번호 | 공지기관 | 제목 (고정 공지는 앞에 '공지' 배지) | 기간 (마감일이 있는 공지만, 게시일은 안 씀) */
 function listRow(x, no) {
   var period = '';
-  if (x.due) {
-    period = '<span class="' + (daysTo(x.due) <= 3 ? 'lv-urgent' : '') + '">~ ' + mdw(x.due) + '</span>';
+  var to = x.due || x.p_to;
+  if (to) {
+    var from = '';
+    if (x.p_from && x.p_from !== to) {
+      var f = toDate(x.p_from);
+      from = (f.getMonth() + 1) + '/' + f.getDate() + ' ';
+    }
+    var left = daysTo(to);
+    period = left < 0 ? '<span class="lv-muted">' + from + '~ ' + mdw(to) + ' 마감</span>'
+                      : '<span class="' + (left <= 3 ? 'lv-urgent' : '') + '">' + from + '~ ' + mdw(to) + '</span>';
   }
   return ['<span class="lv-no">' + no + '</span>',
           esc(x.org || x.writer || ''),
@@ -185,7 +193,7 @@ function render() {
     renderList({
       title: esc(DATA.list_title || (DATA.title + ' · 전체 목록')),
       sub: '업데이트 <b>' + esc(DATA.updated) + '</b> &nbsp;·&nbsp; 공지 <b>' + n + '</b>건',
-      cols: [[80, '번호'], [280, '공지기관'], [760, '제목'], [220, '기간']],
+      cols: [[80, '번호'], [280, '공지기관'], [700, '제목'], [280, '기간']],
       rows: list, page: page, pages: lp
     });
     lvToggle(true, ['head', 'card', 'empty', 'foot']);

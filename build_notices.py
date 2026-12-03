@@ -10,6 +10,7 @@
 """
 import argparse
 import json
+import subprocess
 import sys
 from datetime import date, timedelta
 
@@ -20,6 +21,29 @@ from build_programs import poster_data
 OUT = DOCS / "notices"
 # 본문 그림 원본은 cache에 두고 페이지에는 data URI로 넣는다 (IPTV에서 별도 그림 파일이 깨지는 문제 때문)
 IMAGES = CACHE / "notice_images"
+# 그림 속 글자를 읽은 결과 (글마다 한 번만 읽는다)
+OCR = CACHE / "notice_ocr"
+
+
+def ocr_text(x):
+    """공지 그림을 Windows 한국어 OCR(ocr_image.ps1)로 읽은 글. 실패하면 ''."""
+    img = IMAGES / (x.get("image") or "")
+    if not img.is_file():
+        return ""
+    out = OCR / f"{img.stem}.txt"
+    if not out.exists():
+        try:
+            r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                                str(ROOT / "ocr_image.ps1"), str(img)],
+                               capture_output=True, timeout=120)
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+        if r.returncode != 0:
+            log(f"notices: OCR 실패 {img.name}")
+            return ""
+        OCR.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(r.stdout)
+    return out.read_text(encoding="utf-8-sig", errors="replace")
 
 
 def sample_items():
@@ -65,6 +89,12 @@ def main():
         previous = json.loads(cache_file.read_text(encoding="utf-8")) if cache_file.exists() else []
         items, ok, _ = collect_source("notices", lambda: notices.fetch(cfg, STATE, IMAGES, previous))
 
+    from collect.notices import find_period
+    for x in items:
+        # 목록의 '기간' 칸: 게시판 마감일이 없으면 제목·본문, 그다음 그림 속 글자(OCR)에서 찾는다
+        x["p_from"], x["p_to"] = find_period(f"{x.get('full_title') or x.get('title')}\n{x.get('body') or ''}", x.get("date"))
+        if not x.get("due") and not x["p_to"] and x.get("image"):
+            x["p_from"], x["p_to"] = find_period(ocr_text(x), x.get("date"))
     items = select(items, disp.get("max_items", 30))
     used = set()
     for x in items:
@@ -79,6 +109,9 @@ def main():
     if ok and not args.sample and IMAGES.exists():
         for f in IMAGES.glob("*.jpg"):
             if f.name not in used:
+                f.unlink()
+        for f in OCR.glob("*.txt"):
+            if f.stem + ".jpg" not in used:
                 f.unlink()
 
     today = date.today()
