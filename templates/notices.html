@@ -33,6 +33,7 @@
   .tag.pin { background: #ae0f14; }
   .tag.line { background: #fff6e8; color: #02361c; border-color: #02361c; }
   .tag.line.urgent { color: #ae0f14; border-color: #ae0f14; }
+  .tag.no { background: #02361c; color: #fddebc; }
   .org { margin-top: 12px; font-size: 30px; font-weight: bold; color: #ae0f14; height: 40px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .title { margin-top: 2px; font-size: 46px; font-weight: bold; line-height: 1.25; height: 116px; overflow: hidden; }
 
@@ -67,6 +68,7 @@
 <div id="stage">
   <img class="deco" src="assets/bg.jpg" style="left:0;top:0;width:1920px;height:1080px" alt="">
   <img class="deco" src="assets/reindeer.png" style="left:46px;top:800px;width:190px;height:234px" alt="">
+  <!--__LIST__-->
 
   <div id="head">
     <h1 id="title">공지사항</h1>
@@ -120,8 +122,8 @@ function bodyHtml(x) {
     '<div class="body none">자세한 내용은 QR코드로 확인하세요.</div>';
 }
 
-function show(x) {
-  var tall = isTall(x), tags = '';
+function show(x, no) {
+  var tall = isTall(x), tags = '<span class="tag no">No.' + no + '</span>';
   if (x.pinned) tags += '<span class="tag pin">공지</span>';
   else if (x.date && daysTo(x.date) === 0) tags += '<span class="tag">오늘 올라온 글</span>';
   if (x.date) tags += '<span class="tag line">' + mdw(x.date) + ' 게시</span>';
@@ -156,26 +158,60 @@ function liveItems() {
   return out;
 }
 
+/* 목록 한 줄: 번호 | 구분(공지/게시일) | 제목 | 마감 */
+function listRow(x, no) {
+  var kind = x.pinned ? lvTag('공지', '#ae0f14') :
+             (x.date ? '<span class="lv-muted">' + mdw(x.date) + '</span>' : '');
+  var due = '';
+  if (x.due) {
+    var n = daysTo(x.due);
+    due = '<span class="' + (n <= 3 ? 'lv-urgent' : '') + '">~' + mdw(x.due) + ' · ' + (n === 0 ? 'D-DAY' : 'D-' + n) + '</span>';
+  }
+  return ['<span class="lv-no">' + no + '</span>', kind, '<span class="lv-t">' + esc(x.title) + '</span>', due];
+}
+
+/* 한 바퀴 = 전체 목록 (14건씩) → 1건씩 상세. 목록이면 'list', 상세면 'detail'을 돌려준다 */
 function render() {
-  var items = liveItems(), n = items.length;
+  var items = liveItems(), n = items.length, rows = DATA.list_rows || 14;
   document.getElementById('count').innerHTML = n;
-  if (page >= n) page = 0;
-  var has = n > 0;
+  var lp = lvPages(n, rows), dp = Math.max(1, n);
+  if (page >= lp + dp) page = 0;
+
+  if (page < lp) {
+    var list = [];
+    for (var r = page * rows; r < Math.min(n, (page + 1) * rows); r++) list.push(listRow(items[r], r + 1));
+    renderList({
+      title: esc(DATA.title) + ' · 전체 목록',
+      sub: '업데이트 <b>' + esc(DATA.updated) + '</b> &nbsp;·&nbsp; 공지 <b>' + n + '</b>건',
+      cols: [[80, '번호'], [170, '구분'], [820, '제목'], [270, '마감']],
+      rows: list, page: page, pages: lp
+    });
+    lvToggle(true, ['head', 'card', 'empty', 'foot']);
+    return 'list';
+  }
+  lvToggle(false, ['head', 'card', 'empty', 'foot']);
+  var dpage = page - lp, has = n > 0;
   document.getElementById('empty').style.display = has ? 'none' : 'block';
   document.getElementById('card').style.display = has ? 'block' : 'none';
-  if (has) show(items[page]);
+  if (has) show(items[dpage], dpage + 1);
   var dots = '';
-  if (n > 1 && n <= 20) for (var k = 0; k < n; k++) dots += '<span' + (k === page ? ' class="on"' : '') + '></span>';
-  document.getElementById('dots').innerHTML = dots + (n > 1 ? ' &nbsp;' + (page + 1) + ' / ' + n : '');
+  if (n > 1 && n <= 20) for (var k = 0; k < n; k++) dots += '<span' + (k === dpage ? ' class="on"' : '') + '></span>';
+  document.getElementById('dots').innerHTML = dots + (n > 1 ? ' &nbsp;' + (dpage + 1) + ' / ' + n : '');
+  return 'detail';
+}
+
+/* 목록은 list_seconds, 상세는 slide_seconds 만큼 보여주고 다음 장으로 */
+function schedule(kind) {
+  clearTimeout(timer);
+  var sec = kind === 'list' ? (DATA.list_seconds || 20) : (DATA.slide_seconds || 12);
+  timer = setTimeout(function () { page++; schedule(render()); }, sec * 1000);
 }
 
 function apply(d) {
   DATA = d;
   document.getElementById('title').innerHTML = esc(d.title);
   document.getElementById('updated').innerHTML = esc(d.updated);
-  page = 0; render();
-  clearInterval(timer);
-  timer = setInterval(function () { page++; render(); }, (d.slide_seconds || 12) * 1000);
+  page = 0; schedule(render());
 }
 
 /* 1시간마다 새 notices.json 확인. 실패하면 지금 화면 유지 */

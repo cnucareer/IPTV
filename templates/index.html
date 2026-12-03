@@ -34,6 +34,7 @@
          background: #3ec7a5; color: #ffffff; border: 2px solid transparent; }
   .tag.dday { background: #fff6e8; color: #02361c; border-color: #02361c; }
   .tag.dday.urgent { color: #ae0f14; border-color: #ae0f14; }
+  .tag.no { background: #02361c; color: #fddebc; }
   .until { color: #8a6d4a; }
   .company { margin-top: 8px; font-size: 26px; color: #8a6d4a; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .title { margin-top: 2px; font-size: 34px; font-weight: bold; line-height: 1.22; height: 84px; overflow: hidden; color: #02361c; }
@@ -60,6 +61,7 @@
 <div id="stage">
   <img class="deco" src="assets/bg.jpg" style="left:0;top:0;width:1920px;height:1080px" alt="">
   <img class="deco" src="assets/reindeer.png" style="left:46px;top:800px;width:190px;height:234px" alt="">
+  <!--__LIST__-->
 
   <div id="head">
     <h1><small id="school"></small><span id="title">채용공고</span></h1>
@@ -110,7 +112,7 @@ function colorOf(j) {
   return j.source === '학교' ? '#3ec7a5' : '#5aa2ff';
 }
 
-function card(j, slot) {
+function card(j, slot, no) {
   var d = dday(j.deadline), col = esc(colorOf(j));
   var det = [];
   if (j.region) det.push('근무지 ' + esc(j.region));
@@ -119,7 +121,8 @@ function card(j, slot) {
   if (j.career) det.push(esc(j.career));
   return '<div class="card" style="left:' + slot[0] + 'px;top:' + slot[1] + 'px">' +
     '<div class="info">' +
-    '<div class="tags"><span class="tag" style="background:' + col + '">' + esc(catOf(j)) + '</span>' +
+    '<div class="tags"><span class="tag no">No.' + no + '</span>' +
+    '<span class="tag" style="background:' + col + '">' + esc(catOf(j)) + '</span>' +
     '<span class="tag dday' + (d.urgent ? ' urgent' : '') + '">' + d.text + '</span>' +
     (j.deadline ? '<span class="until">~' + esc(j.deadline.slice(5).replace('-', '/')) + '</span>' : '') + '</div>' +
     '<div class="company">' + (esc(j.company) || '&nbsp;') + '</div>' +
@@ -138,18 +141,53 @@ function liveJobs() {
   return out;
 }
 
+/* 목록 한 줄: 번호 | 구분 | 회사 | 제목 | 마감 */
+function listRow(j, no) {
+  var d = dday(j.deadline);
+  return ['<span class="lv-no">' + no + '</span>',
+          lvTag(esc(catOf(j)), esc(colorOf(j))),
+          esc(j.company),
+          '<span class="lv-t">' + esc(j.title) + '</span>',
+          '<span class="' + (d.urgent ? 'lv-urgent' : '') + '">' + d.text + '</span>' +
+          (j.deadline ? ' <span class="lv-muted">' + esc(j.deadline.slice(5).replace('-', '/')) + '</span>' : '')];
+}
+
+/* 한 바퀴 = 전체 목록 (14건씩) → 상세 카드 (4건씩). 목록이면 'list', 상세면 'detail'을 돌려준다 */
 function render() {
-  var jobs = liveJobs(), per = SLOTS.length;
-  document.getElementById('count').innerHTML = jobs.length;
-  var pages = Math.max(1, Math.ceil(jobs.length / per));
-  if (page >= pages) page = 0;
-  document.getElementById('empty').style.display = jobs.length ? 'none' : 'block';
+  var jobs = liveJobs(), per = SLOTS.length, n = jobs.length, rows = DATA.list_rows || 14;
+  document.getElementById('count').innerHTML = n;
+  var lp = lvPages(n, rows), dp = Math.max(1, Math.ceil(n / per));
+  if (page >= lp + dp) page = 0;
+
+  if (page < lp) {
+    var list = [];
+    for (var r = page * rows; r < Math.min(n, (page + 1) * rows); r++) list.push(listRow(jobs[r], r + 1));
+    renderList({
+      title: esc(DATA.title) + ' · 전체 목록',
+      sub: '업데이트 <b>' + esc(DATA.updated) + '</b> &nbsp;·&nbsp; 총 <b>' + n + '</b>건',
+      cols: [[80, '번호'], [150, '구분'], [290, '회사'], [610, '공고 제목'], [210, '마감']],
+      rows: list, page: page, pages: lp
+    });
+    lvToggle(true, ['head', 'grid', 'empty', 'foot']);
+    return 'list';
+  }
+  lvToggle(false, ['head', 'grid', 'empty', 'foot']);
+  var dpage = page - lp;
+  document.getElementById('empty').style.display = n ? 'none' : 'block';
   var html = '';
-  for (var i = page * per, s = 0; i < Math.min(jobs.length, (page + 1) * per); i++, s++) html += card(jobs[i], SLOTS[s]);
+  for (var i = dpage * per, s = 0; i < Math.min(n, (dpage + 1) * per); i++, s++) html += card(jobs[i], SLOTS[s], i + 1);
   document.getElementById('grid').innerHTML = html;
   var dots = '';
-  if (pages > 1 && pages <= 20) for (var k = 0; k < pages; k++) dots += '<span' + (k === page ? ' class="on"' : '') + '></span>';
-  document.getElementById('dots').innerHTML = dots + (pages > 1 ? ' &nbsp;' + (page + 1) + ' / ' + pages : '');
+  if (dp > 1 && dp <= 20) for (var k = 0; k < dp; k++) dots += '<span' + (k === dpage ? ' class="on"' : '') + '></span>';
+  document.getElementById('dots').innerHTML = dots + (dp > 1 ? ' &nbsp;' + (dpage + 1) + ' / ' + dp : '');
+  return 'detail';
+}
+
+/* 목록은 list_seconds, 상세는 slide_seconds 만큼 보여주고 다음 장으로 */
+function schedule(kind) {
+  clearTimeout(timer);
+  var sec = kind === 'list' ? (DATA.list_seconds || 20) : (DATA.slide_seconds || 12);
+  timer = setTimeout(function () { page++; schedule(render()); }, sec * 1000);
 }
 
 function apply(d) {
@@ -162,9 +200,7 @@ function apply(d) {
     lg += '<i style="background:' + esc(cats[i].color) + '"></i>' + esc(cats[i].label);
   }
   document.getElementById('legend').innerHTML = lg;
-  page = 0; render();
-  clearInterval(timer);
-  timer = setInterval(function () { page++; render(); }, (d.slide_seconds || 12) * 1000);
+  page = 0; schedule(render());
 }
 
 /* 1시간마다 새 jobs.json을 확인. 실패하면(오프라인, 파일로 연 경우 등) 지금 화면 유지 */

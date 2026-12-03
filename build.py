@@ -103,6 +103,20 @@ def embed_assets(html):
     return html
 
 
+def list_settings(disp):
+    """맨 앞 '전체 목록' 슬라이드 설정 (config.json의 display 항목)."""
+    return {"list_rows": disp.get("list_rows", 14), "list_seconds": disp.get("list_seconds", 20)}
+
+
+def render_template(name, data):
+    """templates/<name> + 공통 목록 조각(_list.html) + 그림(data URI) + 데이터 → 완성된 html."""
+    tpl = (ROOT / "templates" / name).read_text(encoding="utf-8")
+    part = (ROOT / "templates" / "_list.html").read_text(encoding="utf-8")
+    tpl = tpl.replace("<!--__LIST__-->", part)
+    payload = json.dumps(data, ensure_ascii=False)
+    return embed_assets(tpl).replace("/*__DATA__*/null", payload.replace("</", "<\\/"))
+
+
 def categories_from(cfg):
     """화면 색 구분/범례용 목록: 학교 게시판들 + 고용24."""
     cats = []
@@ -170,16 +184,14 @@ def main():
         "school_name": cfg["display"].get("school_name", ""),
         "cards_per_slide": cfg["display"].get("cards_per_slide", 4),
         "slide_seconds": cfg["display"].get("slide_seconds", 12),
+        **list_settings(cfg["display"]),
         "categories": categories,
         "jobs": jobs,
     }
 
     DOCS.mkdir(exist_ok=True)
-    payload = json.dumps(data, ensure_ascii=False)
-    (DOCS / "jobs.json").write_text(payload, encoding="utf-8")
-    tpl = (ROOT / "templates" / "index.html").read_text(encoding="utf-8")
-    html = embed_assets(tpl).replace("/*__DATA__*/null", payload.replace("</", "<\\/"))
-    (DOCS / "index.html").write_text(html, encoding="utf-8")
+    (DOCS / "jobs.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    (DOCS / "index.html").write_text(render_template("index.html", data), encoding="utf-8")
     (DOCS / ".nojekyll").write_text("", encoding="utf-8")
     log(f"완료: 공고 {len(jobs)}건 → {DOCS / 'index.html'}")
 

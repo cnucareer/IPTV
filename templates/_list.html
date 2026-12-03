@@ -1,0 +1,68 @@
+<!--
+  공통 "전체 목록" 슬라이드 조각. 빌드할 때 세 템플릿(index/programs/notices)의 <!--__LIST__--> 자리에 들어간다.
+  각 템플릿은 한 바퀴의 맨 앞에서 renderList({...})를 부르고, 그동안 상세 화면 요소를 숨긴다.
+  IE11 호환: CSS 변수, flex, 이모지, ES6 금지. 표는 div에 통째로 innerHTML (IE는 tbody.innerHTML이 막혀 있음).
+-->
+<style>
+  #listview { display: none; position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  #lv-head { position: absolute; left: 0; right: 0; top: 136px; text-align: center; }
+  #lv-head h1 { margin: 0; font-size: 58px; font-weight: bold; color: #fddebc; letter-spacing: 1px; }
+  #lv-sub { margin-top: 4px; font-size: 25px; color: #d9c4a3; }
+  #lv-sub b { color: #fddebc; }
+  #lv-panel { position: absolute; left: 260px; top: 262px; width: 1400px; height: 654px; background: #fff6e8;
+              border-radius: 28px; overflow: hidden; }
+  #lv-table { position: absolute; left: 30px; top: 18px; width: 1340px; table-layout: fixed; border-collapse: collapse; color: #02361c; }
+  #lv-table th { height: 40px; padding: 0 10px; font-size: 21px; font-weight: bold; color: #8a6d4a; text-align: left;
+                 border-bottom: 2px solid #ead7bb; white-space: nowrap; overflow: hidden; }
+  #lv-table td { height: 41px; padding: 0 10px; font-size: 25px; border-bottom: 1px solid #f1e4cf;
+                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #lv-table .lv-no { color: #8a6d4a; font-weight: bold; }
+  #lv-table .lv-t { font-weight: bold; }
+  #lv-table .lv-muted { color: #8a6d4a; }
+  #lv-table .lv-urgent { color: #ae0f14; font-weight: bold; }
+  .lv-tag { display: inline-block; padding: 1px 12px; border-radius: 14px; color: #ffffff; font-size: 20px; font-weight: bold; }
+  #lv-foot { position: absolute; left: 0; right: 0; top: 934px; text-align: center; font-size: 24px; color: #fddebc; }
+  #lv-foot .pill { display: inline-block; padding: 8px 28px; border-radius: 26px; background: #ae0f14; color: #fddebc;
+                   font-weight: bold; font-size: 27px; margin-right: 18px; }
+</style>
+<div id="listview">
+  <div id="lv-head"><h1 id="lv-title"></h1><div id="lv-sub"></div></div>
+  <div id="lv-panel"></div>
+  <div id="lv-foot"></div>
+</div>
+<script>
+/* 목록 장수: 항목 n개를 한 장에 rows줄씩 */
+function lvPages(n, rows) { return n > 0 ? Math.ceil(n / (rows || 14)) : 0; }
+
+/* 목록과 상세 화면 전환. ids = 상세 화면 요소들 (목록일 때 숨김) */
+function lvToggle(listOn, ids) {
+  document.getElementById('listview').style.display = listOn ? 'block' : 'none';
+  for (var i = 0; i < ids.length; i++) {
+    var el = document.getElementById(ids[i]);
+    if (el) el.style.visibility = listOn ? 'hidden' : 'visible';
+  }
+}
+
+/* spec = { title, sub(html), cols: [[너비px, '머리글'], ...], rows: [[칸html, ...], ...], page, pages, foot(html) } */
+function renderList(spec) {
+  var h = '<table id="lv-table"><colgroup>', i, j;
+  for (i = 0; i < spec.cols.length; i++) h += '<col style="width:' + spec.cols[i][0] + 'px">';
+  h += '</colgroup><thead><tr>';
+  for (i = 0; i < spec.cols.length; i++) h += '<th>' + spec.cols[i][1] + '</th>';
+  h += '</tr></thead><tbody>';
+  for (i = 0; i < spec.rows.length; i++) {
+    h += '<tr>';
+    for (j = 0; j < spec.rows[i].length; j++) h += '<td>' + spec.rows[i][j] + '</td>';
+    h += '</tr>';
+  }
+  h += '</tbody></table>';
+  document.getElementById('lv-panel').innerHTML = h;
+  document.getElementById('lv-title').innerHTML = spec.title;
+  document.getElementById('lv-sub').innerHTML = spec.sub;
+  document.getElementById('lv-foot').innerHTML =
+    '<span class="pill">전체 목록 ' + (spec.page + 1) + ' / ' + spec.pages + '</span>' +
+    (spec.foot || '다음 화면부터 하나씩 자세히 보여드려요');
+}
+
+function lvTag(text, color) { return '<span class="lv-tag" style="background:' + color + '">' + text + '</span>'; }
+</script>

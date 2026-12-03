@@ -307,7 +307,8 @@
         if (!n) return 0;
         if (it.seconds) return it.seconds;
         var slides = b.per ? Math.ceil(n / (d[b.per] || 4)) : n;
-        return Math.max(10, slides * (d.slide_seconds || b.sec));
+        var lists = Math.ceil(n / (d.list_rows || 14));      // 맨 앞 '전체 목록' 장수
+        return Math.max(10, slides * (d.slide_seconds || b.sec) + lists * (d.list_seconds || 20));
       })
       .catch(function () { return 0; });
   }

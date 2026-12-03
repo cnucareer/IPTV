@@ -43,6 +43,7 @@
          background: #3ec7a5; color: #ffffff; border: 2px solid transparent; }
   .tag.dday { background: #fff6e8; color: #02361c; border-color: #02361c; }
   .tag.dday.urgent { color: #ae0f14; border-color: #ae0f14; }
+  .tag.no { background: #02361c; color: #fddebc; }
   .org { margin-top: 14px; font-size: 28px; font-weight: bold; color: #ae0f14; height: 36px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .title { margin-top: 2px; font-size: 42px; font-weight: bold; line-height: 1.25; height: 158px; overflow: hidden; }
   .rows { position: absolute; left: 40px; top: 300px; width: 400px; height: 250px; overflow: hidden; font-size: 25px; line-height: 1.3; color: #3d2f1f; }
@@ -69,6 +70,7 @@
 <div id="stage">
   <img class="deco" src="assets/bg.jpg" style="left:0;top:0;width:1920px;height:1080px" alt="">
   <img class="deco" src="assets/reindeer.png" style="left:46px;top:800px;width:190px;height:234px" alt="">
+  <!--__LIST__-->
 
   <div id="poster"></div>
   <div id="head">
@@ -135,7 +137,7 @@ function posterSize(x) {
 
 function row(k, v) { return v ? '<div class="row"><b>' + k + '</b><span>' + esc(v) + '</span></div>' : ''; }
 
-function show(x) {
+function show(x, no) {
   var d = dday(x), col = esc(colorOf(x));
   var period = '';
   if (x.apply_end) period = (x.apply_start ? md(x.apply_start) + ' ~ ' : '~ ') + md(x.apply_end);
@@ -144,7 +146,8 @@ function show(x) {
     '<div class="none"><div class="cat">' + esc(labelOf(x)) + '</div><div class="t">' + esc(x.title) + '</div></div>') + '</div>';
   document.getElementById('card').innerHTML =
     '<div class="in">' +
-    '<div class="tags"><span class="tag" style="background:' + col + '">' + esc(labelOf(x)) + '</span>' +
+    '<div class="tags"><span class="tag no">No.' + no + '</span>' +
+    '<span class="tag" style="background:' + col + '">' + esc(labelOf(x)) + '</span>' +
     '<span class="tag dday' + (d.urgent ? ' urgent' : '') + '">' + d.text + '</span></div>' +
     (x.org ? '<div class="org">' + esc(x.org) + '</div>' : '<div style="height:14px"></div>') +
     '<div class="title">' + esc(x.title) + '</div>' +
@@ -162,18 +165,53 @@ function liveItems() {
   return out;
 }
 
+/* 목록 한 줄: 번호 | 구분 | 제목 | 일시 | 신청 */
+function listRow(x, no) {
+  var d = dday(x);
+  return ['<span class="lv-no">' + no + '</span>',
+          lvTag(esc(labelOf(x)), esc(colorOf(x))),
+          '<span class="lv-t">' + esc(x.title) + '</span>',
+          esc(x.when),
+          '<span class="' + (d.urgent ? 'lv-urgent' : '') + '">' + d.text + '</span>' +
+          (x.apply_end ? ' <span class="lv-muted">~' + md(x.apply_end) + '</span>' : '')];
+}
+
+/* 한 바퀴 = 전체 목록 (14건씩) → 1건씩 상세. 목록이면 'list', 상세면 'detail'을 돌려준다 */
 function render() {
-  var items = liveItems(), n = items.length;
+  var items = liveItems(), n = items.length, rows = DATA.list_rows || 14;
   document.getElementById('count').innerHTML = n;
-  if (page >= n) page = 0;
-  var has = n > 0;
+  var lp = lvPages(n, rows), dp = Math.max(1, n);
+  if (page >= lp + dp) page = 0;
+
+  if (page < lp) {
+    var list = [];
+    for (var r = page * rows; r < Math.min(n, (page + 1) * rows); r++) list.push(listRow(items[r], r + 1));
+    renderList({
+      title: esc(DATA.title) + ' · 전체 목록',
+      sub: '업데이트 <b>' + esc(DATA.updated) + '</b> &nbsp;·&nbsp; 신청 가능 <b>' + n + '</b>건',
+      cols: [[80, '번호'], [170, '구분'], [610, '프로그램'], [280, '일시'], [200, '신청']],
+      rows: list, page: page, pages: lp
+    });
+    lvToggle(true, ['poster', 'head', 'card', 'empty', 'foot']);
+    return 'list';
+  }
+  lvToggle(false, ['poster', 'head', 'card', 'empty', 'foot']);
+  var dpage = page - lp, has = n > 0;
   document.getElementById('empty').style.display = has ? 'none' : 'block';
   document.getElementById('card').style.display = has ? 'block' : 'none';
   document.getElementById('poster').style.display = has ? 'table' : 'none';
-  if (has) show(items[page]);
+  if (has) show(items[dpage], dpage + 1);
   var dots = '';
-  if (n > 1 && n <= 20) for (var k = 0; k < n; k++) dots += '<span' + (k === page ? ' class="on"' : '') + '></span>';
-  document.getElementById('dots').innerHTML = dots + (n > 1 ? ' &nbsp;' + (page + 1) + ' / ' + n : '');
+  if (n > 1 && n <= 20) for (var k = 0; k < n; k++) dots += '<span' + (k === dpage ? ' class="on"' : '') + '></span>';
+  document.getElementById('dots').innerHTML = dots + (n > 1 ? ' &nbsp;' + (dpage + 1) + ' / ' + n : '');
+  return 'detail';
+}
+
+/* 목록은 list_seconds, 상세는 slide_seconds 만큼 보여주고 다음 장으로 */
+function schedule(kind) {
+  clearTimeout(timer);
+  var sec = kind === 'list' ? (DATA.list_seconds || 20) : (DATA.slide_seconds || 15);
+  timer = setTimeout(function () { page++; schedule(render()); }, sec * 1000);
 }
 
 function apply(d) {
@@ -185,9 +223,7 @@ function apply(d) {
     lg += '<i style="background:' + esc(cats[i].color) + '"></i>' + esc(cats[i].label);
   }
   document.getElementById('legend').innerHTML = lg;
-  page = 0; render();
-  clearInterval(timer);
-  timer = setInterval(function () { page++; render(); }, (d.slide_seconds || 15) * 1000);
+  page = 0; schedule(render());
 }
 
 /* 1시간마다 새 programs.json 확인. 실패하면 지금 화면 유지 */

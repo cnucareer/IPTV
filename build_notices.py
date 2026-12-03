@@ -13,7 +13,8 @@ import json
 import sys
 from datetime import date, timedelta
 
-from build import CACHE, DOCS, ROOT, STATE, WEEKDAYS, collect_source, embed_assets, log, qr_svg
+from build import (CACHE, DOCS, ROOT, STATE, WEEKDAYS, collect_source, list_settings, log,
+                   qr_svg, render_template)
 from build_programs import poster_data
 
 OUT = DOCS / "notices"
@@ -86,14 +87,12 @@ def main():
         "title": disp.get("title", "공지사항"),
         "school_name": disp.get("school_name", ""),
         "slide_seconds": disp.get("slide_seconds", 12),
+        **list_settings(disp),
         "items": items,
     }
     OUT.mkdir(parents=True, exist_ok=True)
-    payload = json.dumps(data, ensure_ascii=False)
-    (OUT / "notices.json").write_text(payload, encoding="utf-8")
-    tpl = (ROOT / "templates" / "notices.html").read_text(encoding="utf-8")
-    html = embed_assets(tpl).replace("/*__DATA__*/null", payload.replace("</", "<\\/"))
-    (OUT / "index.html").write_text(html, encoding="utf-8")
+    (OUT / "notices.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    (OUT / "index.html").write_text(render_template("notices.html", data), encoding="utf-8")
     log(f"완료: 공지 {len(items)}건 → {OUT / 'index.html'}")
 
     if not items:

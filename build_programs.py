@@ -13,7 +13,8 @@ import json
 import sys
 from datetime import date, timedelta
 
-from build import CACHE, DOCS, ROOT, STATE, WEEKDAYS, collect_source, embed_assets, log, qr_svg
+from build import (CACHE, DOCS, ROOT, STATE, WEEKDAYS, collect_source, list_settings, log,
+                   qr_svg, render_template)
 
 OUT = DOCS / "programs"
 # 포스터 원본은 cache에 두고, 페이지에는 data URI로 직접 넣는다.
@@ -96,15 +97,13 @@ def main():
         "title": disp.get("title", "취업프로그램"),
         "school_name": disp.get("school_name", ""),
         "slide_seconds": disp.get("slide_seconds", 12),
+        **list_settings(disp),
         "categories": categories,
         "items": items,
     }
     OUT.mkdir(parents=True, exist_ok=True)
-    payload = json.dumps(data, ensure_ascii=False)
-    (OUT / "programs.json").write_text(payload, encoding="utf-8")
-    tpl = (ROOT / "templates" / "programs.html").read_text(encoding="utf-8")
-    html = embed_assets(tpl).replace("/*__DATA__*/null", payload.replace("</", "<\\/"))
-    (OUT / "index.html").write_text(html, encoding="utf-8")
+    (OUT / "programs.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    (OUT / "index.html").write_text(render_template("programs.html", data), encoding="utf-8")
     log(f"완료: 프로그램 {len(items)}건 → {OUT / 'index.html'}")
 
     if not items:
