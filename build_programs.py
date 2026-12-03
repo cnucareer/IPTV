@@ -1,6 +1,6 @@
 """취업프로그램 · 채용설명회 수집 → docs/programs/index.html, docs/programs/programs.json 생성.
 
-송출 주소: https://dogandcatsaveme.github.io/CNUCAREER_iptv1/programs/
+송출 주소: https://cnucareer.github.io/IPTV/programs/
 
 사용법:
   python build_programs.py           # 실제 수집

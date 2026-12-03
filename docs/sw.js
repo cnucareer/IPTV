@@ -1,6 +1,6 @@
 /* IPTV 플레이어용 서비스 워커 (Chrome 키오스크 전용, IE11 플레이어에는 영향 없음)
  * 네트워크 우선: 평소엔 항상 최신 파일을 받고, 인터넷이 끊기면 마지막으로 받은 파일을 보여 준다.
- * 같은 사이트(github.io/CNUCAREER_iptv1) 파일만 저장한다. */
+ * 같은 사이트(github.io/IPTV) 파일만 저장한다. */
 var CACHE = 'iptv-v1';
 
 self.addEventListener('install', function () { self.skipWaiting(); });

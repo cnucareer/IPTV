@@ -1,6 +1,6 @@
 """취업진로포털 공지사항 수집 → docs/notices/index.html, docs/notices/notices.json 생성.
 
-송출 주소: https://dogandcatsaveme.github.io/CNUCAREER_iptv1/notices/
+송출 주소: https://cnucareer.github.io/IPTV/notices/
 
 사용법:
   python build_notices.py           # 실제 수집
