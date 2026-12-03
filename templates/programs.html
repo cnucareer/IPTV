@@ -12,8 +12,10 @@
   IPTV 플레이어가 IE11 엔진이므로 CSS 변수, flex, background-size, 이모지, ES6 문법을 쓰지 않는다.
 -->
 <style>
+  /* KoPub World 돋움체 (build.py가 화면에 쓰인 글자만 담아 넣음) */
+  /*__FONTS__*/
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #02361c; overflow: hidden; }
-  body { font-family: "Malgun Gothic", "맑은 고딕", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #fddebc; }
+  body { font-family: "KoPubWorldDotum", "KoPubWorld돋움체 Medium", "Malgun Gothic", "맑은 고딕", sans-serif; color: #fddebc; }
   #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; margin: -540px 0 0 -960px;
            background: #02361c; overflow: hidden;
            -ms-transform-origin: 50% 50%; -webkit-transform-origin: 50% 50%; transform-origin: 50% 50%; }
@@ -30,8 +32,8 @@
   #poster .none .t { margin-top: 24px; font-size: 38px; font-weight: bold; line-height: 1.3; height: 200px; overflow: hidden; }
 
   /* 오른쪽 */
-  #head { position: absolute; left: 1010px; width: 690px; top: 160px; }
-  #head h1 { margin: 0; font-size: 44px; font-weight: bold; color: #fddebc; letter-spacing: 1px; }
+  #head { position: absolute; left: 1010px; width: 690px; top: 146px; }
+  #head h1 { margin: 0; font-size: 44px; font-weight: bold; color: #fddebc; letter-spacing: 1px; line-height: 1.15; }
   #meta { margin-top: 4px; font-size: 24px; color: #d9c4a3; }
   #meta b { color: #fddebc; }
 
@@ -153,7 +155,7 @@ function show(x, no) {
     '<div class="title">' + esc(x.title) + '</div>' +
     '</div>' +
     '<div class="rows">' + row('일시', x.when) + row('장소', x.place) + row('신청', period) + row('인원', x.seats) + '</div>' +
-    (x.qr ? '<div class="qr"><div class="box">' + x.qr + '</div>상세보기 · 신청</div>' : '');
+    (x.qr ? '<div class="qr"><div class="box">' + x.qr + '</div></div>' : '');
 }
 
 /* 주중에 신청 마감된 항목은 화면에서 빼기 */
@@ -172,7 +174,7 @@ function listRow(x, no) {
           lvTag(esc(labelOf(x)), esc(colorOf(x))),
           '<span class="lv-t">' + esc(x.title) + '</span>',
           esc(x.when),
-          '<span class="' + (d.urgent ? 'lv-urgent' : '') + '">' + d.text + '</span>' +
+          '<span class="lv-dd' + (d.urgent ? ' urgent' : '') + '">' + d.text + '</span>' +
           (x.apply_end ? ' <span class="lv-muted">~' + md(x.apply_end) + '</span>' : '')];
 }
 
@@ -187,7 +189,7 @@ function render() {
     var list = [];
     for (var r = page * rows; r < Math.min(n, (page + 1) * rows); r++) list.push(listRow(items[r], r + 1));
     renderList({
-      title: esc(DATA.title) + ' · 전체 목록',
+      title: esc(DATA.list_title || (DATA.title + ' · 전체 목록')),
       sub: '업데이트 <b>' + esc(DATA.updated) + '</b> &nbsp;·&nbsp; 신청 가능 <b>' + n + '</b>건',
       cols: [[80, '번호'], [170, '구분'], [610, '프로그램'], [280, '일시'], [200, '신청']],
       rows: list, page: page, pages: lp

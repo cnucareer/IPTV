@@ -95,6 +95,7 @@ def main():
     data = {
         "updated": f"{today.isoformat()}({WEEKDAYS[today.weekday()]})",
         "title": disp.get("title", "취업프로그램"),
+        "list_title": disp.get("list_title", ""),
         "school_name": disp.get("school_name", ""),
         "slide_seconds": disp.get("slide_seconds", 12),
         **list_settings(disp),

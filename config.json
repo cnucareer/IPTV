@@ -44,7 +44,8 @@
   "programs": {
     "enabled": true,
     "display": {
-      "title": "취업프로그램 · 채용설명회",
+      "title": "프로그램 · 채용설명회",
+      "list_title": "진로·취업 프로그램 · 채용설명회 목록",
       "school_name": "",
       "slide_seconds": 15,
       "list_rows": 14,
