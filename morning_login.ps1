@@ -43,17 +43,13 @@ while ($Force -or (Get-Date) -lt $stopAt) {
 }
 if (-not $loggedIn) { exit 1 }
 
-# Logged in -> refresh all three screens now (wait if a scheduled run is still going)
-$updates = @(
-    @("IPTV Jobs Weekly Update", "run_weekly.ps1"),
-    @("IPTV Programs Daily Update", "run_programs.ps1"),
-    @("IPTV Notices Daily Update", "run_notices.ps1")
-)
-foreach ($u in $updates) {
-    while ((Get-ScheduledTask -TaskName $u[0] -ErrorAction SilentlyContinue).State -eq "Running") {
-        Start-Sleep -Seconds 10
-    }
-    $script = Join-Path $PSScriptRoot $u[1]
+# Logged in -> refresh all three screens now, same order as the 09:00 task
+# (jobs -> notices/interviews -> programs). Wait if the 09:00 run is still going.
+while ((Get-ScheduledTask -TaskName "IPTV Morning Update" -ErrorAction SilentlyContinue).State -eq "Running") {
+    Start-Sleep -Seconds 10
+}
+foreach ($step in @("run_weekly.ps1", "run_notices.ps1", "run_programs.ps1")) {
+    $script = Join-Path $PSScriptRoot $step
     if (Test-Path $script) {
         powershell -NoProfile -ExecutionPolicy Bypass -File $script
     }

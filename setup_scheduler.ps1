@@ -1,10 +1,12 @@
 # Registers the scheduled tasks (runs as soon as possible if the PC was off at the scheduled time):
-#   IPTV Jobs Weekly Update    - job postings,            Mon-Fri 09:30   (run_weekly.ps1)
+#   IPTV Morning Update        - Mon-Fri 09:00: job postings -> notices/interviews -> programs, in that order
+#                                (run_morning.ps1). The summary mail (Apps Script) follows at 09:30.
 #   IPTV Morning Login Check   - opens login window if expired (keeps reopening until 17:00),
-#                                Mon-Fri 08:45 and at Windows sign-in (morning_login.ps1)
-#   IPTV Programs Daily Update - programs/info sessions,  Mon-Fri 09:00   (run_programs.ps1)
-#   IPTV Notices Daily Update  - capd notices,            Mon-Fri 10:00   (run_notices.ps1)
+#                                Mon-Fri 08:45 and at Windows sign-in (morning_login.ps1).
+#                                Registered DISABLED: since 2026-12-03 the user logs in with the desktop
+#                                shortcut instead of automatic popups. Enable it in Task Scheduler if wanted.
 #   IPTV School Session Keep-Alive - every 30 min while the PC is awake  (keep_alive.py)
+# The old separate tasks (Jobs Weekly / Programs Daily / Notices Daily) are removed.
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1)
 
@@ -18,9 +20,15 @@ function Register-IptvTask([string]$name, [string]$file, $trigger, [string]$desc
     Write-Host "Registered: $name"
 }
 
-Register-IptvTask "IPTV Jobs Weekly Update" "run_weekly.ps1" `
-    (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Tuesday, Wednesday, Thursday, Friday -At 9:30am) `
-    "Collect job postings and update the IPTV page"
+foreach ($old in @("IPTV Jobs Weekly Update", "IPTV Programs Daily Update", "IPTV Notices Daily Update")) {
+    if (Get-ScheduledTask -TaskName $old -ErrorAction SilentlyContinue) {
+        Unregister-ScheduledTask -TaskName $old -Confirm:$false
+        Write-Host "Removed old task: $old"
+    }
+}
+Register-IptvTask "IPTV Morning Update" "run_morning.ps1" `
+    (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Tuesday, Wednesday, Thursday, Friday -At 9:00am) `
+    "Update the IPTV screens in order: job postings, notices/interviews, programs"
 # Morning login: waits for you to log in (reopening the window), so it needs a long time limit.
 $mlScript = Join-Path $PSScriptRoot "morning_login.ps1"
 $mlAction = New-ScheduledTaskAction -Execute "powershell.exe" `
@@ -34,13 +42,8 @@ $mlSettings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBa
     -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 9)
 Register-ScheduledTask -TaskName "IPTV Morning Login Check" -Action $mlAction -Trigger $mlTriggers `
     -Settings $mlSettings -Description "Opens the school login window when the session expired, until you log in" -Force | Out-Null
-Write-Host "Registered: IPTV Morning Login Check (08:45 weekdays + at sign-in)"
-Register-IptvTask "IPTV Programs Daily Update" "run_programs.ps1" `
-    (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Tuesday, Wednesday, Thursday, Friday -At 9:00am) `
-    "Collect job programs / info sessions and update the IPTV programs page"
-Register-IptvTask "IPTV Notices Daily Update" "run_notices.ps1" `
-    (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Tuesday, Wednesday, Thursday, Friday -At 10:00am) `
-    "Collect capd notices and update the IPTV notices page"
+Disable-ScheduledTask -TaskName "IPTV Morning Login Check" | Out-Null
+Write-Host "Registered (disabled): IPTV Morning Login Check"
 
 # IPTV School Session Keep-Alive - every 30 minutes while the PC is awake (does not wake it from sleep).
 # Runs with pythonw so no console window flashes.
