@@ -12,8 +12,10 @@
   IPTV 플레이어가 IE11 엔진이므로 CSS 변수, flex, background-size, 이모지, ES6 문법을 쓰지 않는다.
 -->
 <style>
+  /* KoPub World 돋움체 (build.py가 화면에 쓰인 글자만 담아 넣음) */
+  /*__FONTS__*/
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #02361c; overflow: hidden; }
-  body { font-family: "Malgun Gothic", "맑은 고딕", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #fddebc; }
+  body { font-family: "KoPubWorldDotum", "KoPubWorld돋움체 Medium", "Malgun Gothic", "맑은 고딕", sans-serif; color: #fddebc; }
   #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; margin: -540px 0 0 -960px;
            background: #02361c; overflow: hidden;
            -ms-transform-origin: 50% 50%; -webkit-transform-origin: 50% 50%; transform-origin: 50% 50%; }
@@ -158,16 +160,16 @@ function liveItems() {
   return out;
 }
 
-/* 목록 한 줄: 번호 | 구분(공지/게시일) | 제목 | 마감 */
+/* 목록 한 줄: 번호 | 공지기관 | 제목 (고정 공지는 앞에 '공지' 배지) | 기간 (마감일이 있는 공지만, 게시일은 안 씀) */
 function listRow(x, no) {
-  var kind = x.pinned ? lvTag('공지', '#ae0f14') :
-             (x.date ? '<span class="lv-muted">' + mdw(x.date) + '</span>' : '');
-  var due = '';
+  var period = '';
   if (x.due) {
-    var n = daysTo(x.due);
-    due = '<span class="' + (n <= 3 ? 'lv-urgent' : '') + '">~' + mdw(x.due) + ' · ' + (n === 0 ? 'D-DAY' : 'D-' + n) + '</span>';
+    period = '<span class="' + (daysTo(x.due) <= 3 ? 'lv-urgent' : '') + '">~ ' + mdw(x.due) + '</span>';
   }
-  return ['<span class="lv-no">' + no + '</span>', kind, '<span class="lv-t">' + esc(x.title) + '</span>', due];
+  return ['<span class="lv-no">' + no + '</span>',
+          esc(x.org || x.writer || ''),
+          (x.pinned ? lvTag('공지', '#ae0f14') + ' ' : '') + '<span class="lv-t">' + esc(x.title) + '</span>',
+          period];
 }
 
 /* 한 바퀴 = 전체 목록 (14건씩) → 1건씩 상세. 목록이면 'list', 상세면 'detail'을 돌려준다 */
@@ -181,9 +183,9 @@ function render() {
     var list = [];
     for (var r = page * rows; r < Math.min(n, (page + 1) * rows); r++) list.push(listRow(items[r], r + 1));
     renderList({
-      title: esc(DATA.title) + ' · 전체 목록',
+      title: esc(DATA.list_title || (DATA.title + ' · 전체 목록')),
       sub: '업데이트 <b>' + esc(DATA.updated) + '</b> &nbsp;·&nbsp; 공지 <b>' + n + '</b>건',
-      cols: [[80, '번호'], [170, '구분'], [820, '제목'], [270, '마감']],
+      cols: [[80, '번호'], [280, '공지기관'], [760, '제목'], [220, '기간']],
       rows: list, page: page, pages: lp
     });
     lvToggle(true, ['head', 'card', 'empty', 'foot']);

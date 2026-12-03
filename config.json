@@ -70,6 +70,7 @@
     "enabled": true,
     "display": {
       "title": "취업진로 공지사항",
+      "list_title": "오늘의 공지사항 목록",
       "school_name": "",
       "slide_seconds": 12,
       "list_rows": 14,
