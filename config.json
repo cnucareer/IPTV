@@ -82,6 +82,16 @@
     "days": 7,
     "max_pages": 5,
     "image_max_height": 900,
-    "exclude_keywords": ["취업동문인터뷰", "동문 인터뷰"]
+    "exclude_keywords": ["취업동문인터뷰", "동문 인터뷰"],
+    "interviews": {
+      "enabled": true,
+      "title": "전남대학교 취업동문 인터뷰",
+      "url": "https://capd.jnu.ac.kr/Board/Board.aspx?BoardID=25",
+      "days": 30,
+      "max_pages": 3,
+      "per_page": 6,
+      "max_items": 12,
+      "seconds": 20
+    }
   }
 }

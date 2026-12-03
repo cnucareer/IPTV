@@ -308,7 +308,8 @@
         if (it.seconds) return it.seconds;
         var slides = b.per ? Math.ceil(n / (d[b.per] || 4)) : n;
         var lists = Math.ceil(n / (d.list_rows || 14));      // 맨 앞 '전체 목록' 장수
-        return Math.max(10, slides * (d.slide_seconds || b.sec) + lists * (d.list_seconds || 20));
+        // extra_seconds: 화면 끝에 붙는 추가 장 (공지사항 뒤 '취업동문 인터뷰' QR 페이지)
+        return Math.max(10, slides * (d.slide_seconds || b.sec) + lists * (d.list_seconds || 20) + (d.extra_seconds || 0));
       })
       .catch(function () { return 0; });
   }

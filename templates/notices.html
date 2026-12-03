@@ -58,6 +58,22 @@
   #dots { display: inline-block; margin-left: 24px; font-size: 23px; color: #fddebc; vertical-align: middle; }
   #dots span { display: inline-block; width: 12px; height: 12px; border-radius: 6px; background: #3f6b52; margin-left: 7px; vertical-align: middle; }
   #dots span.on { background: #f5c14b; }
+  /* 맨 끝 '취업동문 인터뷰' 페이지: QR코드 + 짧은 제목만, 한 장에 최대 6개(3 x 2) */
+  #iv { display: none; position: absolute; left: 260px; top: 150px; width: 1400px; height: 760px; text-align: center; }
+  #iv h1 { margin: 0; font-size: 58px; font-weight: bold; color: #fddebc; letter-spacing: 1px; line-height: 1.15; }
+  #iv-sub { margin-top: 4px; font-size: 25px; color: #d9c4a3; }
+  #iv-grid { position: absolute; left: 0; width: 1400px; top: 120px; height: 640px; }
+  .iv-item { display: inline-block; vertical-align: top; width: 420px; margin: 0 12px 14px; padding: 16px 0 12px;
+             background: #fff6e8; border-radius: 26px; color: #02361c; }
+  .iv-qr { width: 170px; height: 170px; margin: 0 auto; background: #ffffff; border: 2px solid #ead7bb; border-radius: 16px; padding: 9px;
+           -moz-box-sizing: border-box; box-sizing: border-box; }
+  .iv-qr svg { display: block; width: 148px; height: 148px; }
+  .iv-item.big { padding: 26px 0 20px; }
+  .iv-item.big .iv-qr { width: 300px; height: 300px; padding: 14px; }
+  .iv-item.big .iv-qr svg { width: 268px; height: 268px; }
+  .iv-t { margin: 10px 22px 0; font-size: 26px; font-weight: bold; line-height: 33px; height: 96px; overflow: hidden; }
+  .iv-item.big .iv-t { margin-top: 16px; font-size: 30px; line-height: 38px; height: 70px; }
+  .iv-cate { display: block; font-size: 22px; line-height: 30px; color: #ae0f14; }
   #empty { display: none; position: absolute; left: 0; right: 0; top: 480px; font-size: 52px; text-align: center; color: #fddebc; }
 </style>
 </head>
@@ -73,6 +89,7 @@
   </div>
   <div id="card"></div>
   <div id="empty">새로 올라온 공지사항이 없습니다.</div>
+  <div id="iv"><h1 id="iv-title"></h1><div id="iv-sub"></div><div id="iv-grid"></div></div>
   <div id="foot">
     <div class="notice">전남대학교 포털 로그인 후 QR코드 스캔</div><span id="dots"></span>
   </div>
@@ -159,7 +176,19 @@ function render() {
   var items = liveItems(), n = items.length, rows = DATA.list_rows || 14;
   document.getElementById('count').innerHTML = n;
   var lp = lvPages(n, rows), dp = Math.max(1, n);
-  if (page >= lp + dp) page = 0;
+  var iv = DATA.interviews || [], per = DATA.interview_per_page || 6, ip = Math.ceil(iv.length / per);
+  if (page >= lp + dp + ip) page = 0;
+  document.getElementById('iv').style.display = 'none';
+
+  if (page >= lp + dp) {
+    // 맨 끝: 취업동문 인터뷰 (QR코드만)
+    lvToggle(false, []);
+    var hide = ['head', 'card', 'empty'];
+    for (var h = 0; h < hide.length; h++) document.getElementById(hide[h]).style.visibility = 'hidden';
+    document.getElementById('foot').style.visibility = 'visible';
+    showInterviews(iv, page - lp - dp, per, ip);
+    return 'iv';
+  }
 
   if (page < lp) {
     var list = [];
@@ -184,10 +213,31 @@ function render() {
   return 'detail';
 }
 
-/* 목록은 list_seconds, 상세는 slide_seconds 만큼 보여주고 다음 장으로 */
+/* 취업동문 인터뷰 한 장: 제목 '[분류]' 줄 + '2026년 기관' 줄, 그 위에 QR. 3개 이하면 QR을 크게 */
+function showInterviews(iv, ipage, per, ip) {
+  document.getElementById('iv-title').innerHTML = esc(DATA.interview_title || '전남대학교 취업동문 인터뷰');
+  document.getElementById('iv-sub').innerHTML = '최근 ' + (DATA.interview_days || 30) + '일 동안 올라온 인터뷰 <b>' + iv.length + '</b>편' +
+    (ip > 1 ? ' &nbsp;·&nbsp; ' + (ipage + 1) + ' / ' + ip : '');
+  var from = ipage * per, to = Math.min(iv.length, from + per), cnt = to - from, big = cnt <= 3, html = '';
+  for (var i = from; i < to; i++) {
+    var x = iv[i], cate = x.category ? '[' + x.category + ']' : '', rest = x.title || '';
+    if (cate && rest.indexOf(cate) === 0) rest = rest.substring(cate.length);
+    html += '<div class="iv-item' + (big ? ' big' : '') + '"><div class="iv-qr">' + (x.qr || '') + '</div>' +
+            '<div class="iv-t">' + (cate ? '<span class="iv-cate">' + esc(cate) + '</span>' : '') + esc(rest) + '</div></div>';
+    if (cnt > 3 && i - from === 2) html += '<br>';
+  }
+  var grid = document.getElementById('iv-grid');
+  grid.innerHTML = html;
+  // 한 줄뿐이면 세로 가운데로
+  grid.style.paddingTop = (cnt <= 3 ? (big ? 70 : 150) : 0) + 'px';
+  document.getElementById('dots').innerHTML = '';
+  document.getElementById('iv').style.display = 'block';
+}
+
+/* 목록은 list_seconds, 상세는 slide_seconds, 인터뷰는 interview_seconds 만큼 보여주고 다음 장으로 */
 function schedule(kind) {
   clearTimeout(timer);
-  var sec = kind === 'list' ? (DATA.list_seconds || 20) : (DATA.slide_seconds || 12);
+  var sec = kind === 'list' ? (DATA.list_seconds || 20) : kind === 'iv' ? (DATA.interview_seconds || 20) : (DATA.slide_seconds || 12);
   timer = setTimeout(function () { page++; schedule(render()); }, sec * 1000);
 }
 

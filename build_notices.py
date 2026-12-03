@@ -90,6 +90,24 @@ def select(items, max_items):
     return (pinned + rest)[:max_items]
 
 
+def interviews_data(icfg, sample=False):
+    """공지사항 맨 끝 'QR코드만' 페이지에 넣을 취업선배 인터뷰 (최근 days일). 실패하면 지난번 데이터."""
+    if not icfg.get("enabled", False):
+        return [], icfg
+    if sample:
+        t = date.today().isoformat()
+        items = [dict(id="i1", seq="1", date=t, title="[중소기업/기타] 2026년 퍼스트 수학학원",
+                      url="https://capd.jnu.ac.kr/Board/Board.aspx?BoardID=25")]
+    else:
+        from collect import interviews
+        items, _, _ = collect_source("interviews", lambda: interviews.fetch(icfg, STATE))
+    since = (date.today() - timedelta(days=icfg.get("days", 30))).isoformat()
+    items = [x for x in items if (x.get("date") or "") >= since][: icfg.get("max_items", 12)]
+    for x in items:
+        x["qr"] = qr_svg(x.get("url"))
+    return items, icfg
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", action="store_true", help="예시 데이터로 빌드")
@@ -137,8 +155,17 @@ def main():
             if f.stem + ".jpg" not in used:
                 f.unlink()
 
+    inter, icfg = interviews_data(cfg.get("interviews", {}), args.sample)
+
     today = date.today()
     data = {
+        "interviews": inter,
+        "interview_title": icfg.get("title", "전남대학교 취업동문 인터뷰"),
+        "interview_days": icfg.get("days", 30),
+        "interview_per_page": icfg.get("per_page", 6),
+        "interview_seconds": icfg.get("seconds", 20),
+        # 재생목록 플레이어가 한 바퀴 시간에 더하는 값 (공지 뒤 인터뷰 장수 x 초)
+        "extra_seconds": -(-len(inter) // icfg.get("per_page", 6)) * icfg.get("seconds", 20),
         "updated": f"{today.isoformat()}({WEEKDAYS[today.weekday()]})",
         "title": disp.get("title", "공지사항"),
         "list_title": disp.get("list_title", ""),
