@@ -251,8 +251,10 @@
     if (!b) {                                         // 우리 사이트 주소를 그대로 적은 경우도 기본 화면으로
       var norm = function (u) { return u.split(/[?#]/)[0].replace(/index\.html$/, '').replace(/\/$/, '').replace(/^http:/, 'https:'); };
       var bare = norm(new URL(c, SITE).href);
+      // 예전 사이트 주소(개인 계정, 2026-12-03 공용 계정으로 이전)를 시트에 적어 둔 경우도 새 사이트 화면으로
+      var sites = [SITE.href, 'https://dogandcatsaveme.github.io/CNUCAREER_iptv1/'];
       Object.keys(BUILTIN).forEach(function (k) {
-        if (bare === norm(new URL(BUILTIN[k].url, SITE).href)) b = k;
+        sites.forEach(function (s) { if (bare === norm(new URL(BUILTIN[k].url, s).href)) b = k; });
       });
     }
     if (b) { it.kind = 'page'; it.builtin = BUILTIN[b]; it.url = new URL(BUILTIN[b].url, SITE).href; it.label = BUILTIN[b].name; return it; }
