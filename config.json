@@ -82,6 +82,6 @@
     "days": 7,
     "max_pages": 5,
     "image_max_height": 900,
-    "exclude_keywords": []
+    "exclude_keywords": ["취업동문인터뷰", "동문 인터뷰"]
   }
 }

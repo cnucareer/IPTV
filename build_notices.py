@@ -63,12 +63,21 @@ def sample_items():
 
 # 제목 대괄호가 기관이 아니라 대상('[재학생 전체]')이면 공지기관은 작성 부서로 쓴다
 AUDIENCE_WORDS = ("재학생", "졸업생", "학부생", "대학원생", "신입생", "휴학생", "전체")
+ORG_RENAME = {"취업지원실": "진로취업지원실"}
+
+
+def excluded(x, keywords):
+    """config notices.exclude_keywords에 걸리는 글 (띄어쓰기 무시). 예: 취업동문인터뷰"""
+    t = "".join(f"{x.get('full_title') or ''}{x.get('title') or ''}".split())
+    return any("".join(k.split()) in t for k in keywords if k.strip())
 
 
 def fix_org(x):
     org = x.get("org") or ""
     if not org or any(w in org for w in AUDIENCE_WORDS):
-        x["org"] = x.get("writer") or org
+        org = x.get("writer") or org
+    # 게시판 작성자 이름 '취업지원실'은 부서 정식 이름으로
+    x["org"] = ORG_RENAME.get(org.strip(), org)
 
 
 def select(items, max_items):
@@ -101,6 +110,8 @@ def main():
         items, ok, _ = collect_source("notices", lambda: notices.fetch(cfg, STATE, IMAGES, previous))
 
     from collect.notices import find_period
+    # 수집 실패로 지난번 데이터를 쓸 때도 제외 단어를 다시 적용한다
+    items = [x for x in items if not excluded(x, cfg.get("exclude_keywords", []))]
     for x in items:
         fix_org(x)
         # 목록의 '기간' 칸: 게시판 마감일이 없으면 제목·본문, 그다음 그림 속 글자(OCR)에서 찾는다

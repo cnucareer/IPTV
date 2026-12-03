@@ -28,16 +28,11 @@
 
   #card { position: absolute; left: 290px; top: 232px; width: 1410px; height: 660px; background: #fff6e8; border-radius: 30px;
           overflow: hidden; color: #02361c; }
-  #card .in { position: absolute; left: 46px; top: 34px; width: 1318px; }
-  .tags { font-size: 26px; height: 48px; white-space: nowrap; overflow: hidden; }
-  .tag { display: inline-block; padding: 3px 18px; border-radius: 22px; margin-right: 10px; font-weight: bold;
-         background: #1e8c4e; color: #ffffff; border: 2px solid transparent; }
-  .tag.pin { background: #ae0f14; }
-  .tag.line { background: #fff6e8; color: #02361c; border-color: #02361c; }
-  .tag.line.urgent { color: #ae0f14; border-color: #ae0f14; }
-  .tag.no { background: #02361c; color: #fddebc; }
-  .org { margin-top: 12px; font-size: 30px; font-weight: bold; color: #ae0f14; height: 40px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .title { margin-top: 2px; font-size: 46px; font-weight: bold; line-height: 1.25; height: 116px; overflow: hidden; }
+  #card .in { position: absolute; left: 46px; top: 50px; width: 1318px; }
+  .org { font-size: 30px; font-weight: bold; color: #ae0f14; height: 48px; line-height: 44px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .org .no { display: inline-block; padding: 0 18px; margin-right: 14px; border-radius: 22px; background: #02361c; color: #fddebc;
+             font-size: 26px; line-height: 40px; vertical-align: top; }
+  .title { margin-top: 14px; font-size: 46px; font-weight: bold; line-height: 1.25; height: 116px; overflow: hidden; }
 
   /* 가로로 넓은 그림(요약 그림) : 제목 아래 */
   #media { position: absolute; left: 46px; top: 258px; width: 1080px; height: 370px; display: table; }
@@ -125,14 +120,7 @@ function bodyHtml(x) {
 }
 
 function show(x, no) {
-  var tall = isTall(x), tags = '<span class="tag no">No.' + no + '</span>';
-  if (x.pinned) tags += '<span class="tag pin">공지</span>';
-  else if (x.date && daysTo(x.date) === 0) tags += '<span class="tag">오늘 올라온 글</span>';
-  if (x.due) {
-    var n = daysTo(x.due);
-    tags += '<span class="tag line' + (n <= 3 ? ' urgent' : '') + '">~' + mdw(x.due) + ' 마감 · ' + (n === 0 ? 'D-DAY' : 'D-' + n) + '</span>';
-  }
-  if (x.writer) tags += '<span class="tag line">' + esc(x.writer) + '</span>';
+  var tall = isTall(x);
 
   var media;
   if (tall) media = '<div id="media"><div class="cell">' + imgTag(x, 456, 596) + '</div></div><div class="tbody">' + bodyHtml(x) + '</div>';
@@ -143,8 +131,7 @@ function show(x, no) {
   card.className = tall ? 'tall' : '';
   card.innerHTML =
     '<div class="in">' +
-    '<div class="tags">' + tags + '</div>' +
-    (x.org ? '<div class="org">' + esc(x.org) + '</div>' : '<div style="height:12px"></div>') +
+    '<div class="org"><span class="no">No.' + no + '</span>' + esc(x.org || x.writer || '') + '</div>' +
     '<div class="title">' + esc(x.title) + '</div>' +
     '</div>' + media +
     (x.qr ? '<div class="qr"><div class="box">' + x.qr + '</div>자세히 보기</div>' : '');
