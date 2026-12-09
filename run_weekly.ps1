@@ -8,6 +8,8 @@ $env:PYTHONIOENCODING = "utf-8"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8  # python output -> readable Korean in logs
 
 function Show-Notice([string]$title, [string]$text) {
+    # run_morning.ps1 sets IPTV_NO_NOTICE=1 for attempts that will be retried
+    if ($env:IPTV_NO_NOTICE -eq "1") { return }
     try {
         Add-Type -AssemblyName System.Windows.Forms
         $n = New-Object System.Windows.Forms.NotifyIcon
@@ -21,6 +23,7 @@ function Show-Notice([string]$title, [string]$text) {
 
 python build.py *>&1 | Tee-Object -FilePath $log
 $code = $LASTEXITCODE
+$pushFailed = $false
 
 if ($code -eq 1) {
     Show-Notice "IPTV jobs" "Build failed (0 jobs). See $log"
@@ -43,7 +46,9 @@ git diff --cached --quiet
 if ($LASTEXITCODE -ne 0) {
     git commit -m ("Weekly job update " + (Get-Date -Format "yyyy-MM-dd")) *>&1 | Tee-Object -FilePath $log -Append
     git push *>&1 | Tee-Object -FilePath $log -Append
-    if ($LASTEXITCODE -ne 0) { Show-Notice "IPTV jobs" "Upload (git push) failed. See $log" }
+    if ($LASTEXITCODE -ne 0) {
+        $pushFailed = $true
+        Show-Notice "IPTV jobs" "Upload (git push) failed. See $log" }
 } else {
     "no changes" | Tee-Object -FilePath $log -Append
 }
@@ -53,4 +58,7 @@ if ($code -eq 2) {
 } elseif ($code -eq 3) {
     Show-Notice "IPTV jobs" "Work24 API failed, last week's data used. See $log"
 }
+# Exit code for run_morning.ps1 (retries at 09:10 / 09:20): 0 = ok,
+# 10 = failed (school login expired, nothing collected, or upload failed)
+if ($code -eq 1 -or $code -eq 2 -or $pushFailed) { exit 10 }
 exit 0
