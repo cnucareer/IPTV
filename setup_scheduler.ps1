@@ -1,6 +1,7 @@
 # Registers the scheduled tasks (runs as soon as possible if the PC was off at the scheduled time):
 #   IPTV Morning Update        - Mon-Fri 09:00: job postings -> notices/interviews -> programs, in that order
-#                                (run_morning.ps1). The summary mail (Apps Script) follows at 09:30.
+#                                (run_morning.ps1); 09:10 and 09:20 retry only failed screens; wakes the PC.
+#                                The summary mail (Apps Script) follows at 09:30.
 #   IPTV Morning Login Check   - opens login window if expired (keeps reopening until 17:00),
 #                                Mon-Fri 08:45 and at Windows sign-in (morning_login.ps1).
 #                                Registered DISABLED: since 2026-12-03 the user logs in with the desktop
@@ -26,9 +27,23 @@ foreach ($old in @("IPTV Jobs Weekly Update", "IPTV Programs Daily Update", "IPT
         Write-Host "Removed old task: $old"
     }
 }
-Register-IptvTask "IPTV Morning Update" "run_morning.ps1" `
-    (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Tuesday, Wednesday, Thursday, Friday -At 9:00am) `
-    "Update the IPTV screens in order: job postings, notices/interviews, programs"
+# Three starts: 09:00, then 09:10 and 09:20 retry only the screens that failed (run_morning.ps1 keeps
+# track). -WakeToRun wakes the PC from sleep for them (on 2026-12-11 the PC slept and nothing ran).
+$mornSettings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries `
+    -DontStopIfGoingOnBatteries -WakeToRun -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
+$mornScript = Join-Path $PSScriptRoot "run_morning.ps1"
+$mornAction = New-ScheduledTaskAction -Execute "powershell.exe" `
+    -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$mornScript`"" `
+    -WorkingDirectory $PSScriptRoot
+$wd = @("Monday", "Tuesday", "Wednesday", "Thursday", "Friday")
+$mornTriggers = @(
+    (New-ScheduledTaskTrigger -Weekly -DaysOfWeek $wd -At 9:00am),
+    (New-ScheduledTaskTrigger -Weekly -DaysOfWeek $wd -At 9:10am),
+    (New-ScheduledTaskTrigger -Weekly -DaysOfWeek $wd -At 9:20am)
+)
+Register-ScheduledTask -TaskName "IPTV Morning Update" -Action $mornAction -Trigger $mornTriggers `
+    -Settings $mornSettings -Description "Update the IPTV screens in order: job postings, notices/interviews, programs (retries 09:10, 09:20)" -Force | Out-Null
+Write-Host "Registered: IPTV Morning Update (09:00, retries 09:10 and 09:20)"
 # Morning login: waits for you to log in (reopening the window), so it needs a long time limit.
 $mlScript = Join-Path $PSScriptRoot "morning_login.ps1"
 $mlAction = New-ScheduledTaskAction -Execute "powershell.exe" `
