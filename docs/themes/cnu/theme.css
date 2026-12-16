@@ -1,25 +1,60 @@
 /* 템플릿 '전남대' - tools/make_themes.py 가 만든 파일. 직접 고치지 말 것 */
-html, html body, html #stage { background: #00201f; }
-html body { color: #ffffff; }
-html .deco.bg { content: url(bg.jpg); }
+html, html body, html #stage { background: #004d2f; }
+html .deco.bg { content: url(list.jpg); }
+html body.v-detail .deco.bg, html body.v-iv .deco.bg { content: url(detail.jpg); }
 html .deco.extra { display: none; }
-html #head h1, html #meta b, html #lv-head h1, html #lv-sub b, html #iv h1, html #iv-sub b, html #empty { color: #ffffff; }
-html #head h1 small, html #meta, html #lv-sub, html #iv-sub { color: #b9d2c6; }
-html #foot .sub, html #lv-foot, html #dots { color: #ffffff; }
-html .card, html #card, html #lv-panel, html .iv-item, html #poster .none { background: #f7fbf8; color: #00382a; box-shadow: 0 3px 16px rgba(0,0,0,.16); }
-html #poster img { border-color: #f7fbf8; background: #f7fbf8; box-shadow: 0 3px 16px rgba(0,0,0,.22); }
-html .title, html #lv-table { color: #00382a; }
-html .tag.dday { background: #f7fbf8; color: #00382a; border-color: #00382a; }
-html .lv-dd { color: #00382a; border-color: #00382a; }
-html .tag.dday.urgent, html .lv-dd.urgent { color: #b3261e; border-color: #b3261e; }
-html .tag.no, html .org .no { background: #00382a; color: #f7fbf8; }
-html .org, html .iv-cate, html #poster .none .cat, html #lv-table .lv-urgent { color: #b3261e; }
-html .until, html .company, html .details, html .qr, html .row b, html .body.none,
-html #lv-table th, html #lv-table .lv-no, html #lv-table .lv-muted { color: #4f6a60; }
-html .rows, html .body { color: #00382a; }
-html .body.none { color: #4f6a60; }
-html .qr .box, html .iv-qr, html #media img { border-color: #c6dbd0; }
-html #lv-table th, html #lv-table td { border-bottom-color: #c6dbd0; }
-html #foot .notice, html #lv-foot .pill { background: #0c7a4d; color: #ffffff; }
-html #dots span { background: #3d6358; }
-html #dots span.on { background: #e0b04c; }
+/* 두 그림을 미리 읽어 두어 바뀔 때 깜빡이지 않게 */
+html body:after { content: url(list.jpg) url(detail.jpg); position: absolute; left: -9999px; top: 0; }
+html #view { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+html body.v-list, html body.v-list #stage { background: #004d2f; }
+html body.v-list { color: #00402a; }
+html body.v-list #head h1, html body.v-list #meta b, html body.v-list #lv-head h1, html body.v-list #lv-sub b, html body.v-list #iv h1, html body.v-list #iv-sub b, html body.v-list #empty { color: #00402a; }
+html body.v-list #head h1 small, html body.v-list #meta, html body.v-list #lv-sub, html body.v-list #iv-sub { color: #3c6353; }
+html body.v-list #foot .sub, html body.v-list #lv-foot, html body.v-list #dots { color: #00402a; }
+html body.v-list .card, html body.v-list #card, html body.v-list #lv-panel, html body.v-list .iv-item, html body.v-list #poster .none { background: #ffffff; color: #00382a; box-shadow: 0 3px 16px rgba(0,0,0,.16); }
+html body.v-list #poster img { border-color: #ffffff; background: #ffffff; box-shadow: 0 3px 16px rgba(0,0,0,.22); }
+html body.v-list .title, html body.v-list #lv-table { color: #00382a; }
+html body.v-list .tag.dday { background: #ffffff; color: #00382a; border-color: #00382a; }
+html body.v-list .lv-dd { color: #00382a; border-color: #00382a; }
+html body.v-list .tag.dday.urgent, html body.v-list .lv-dd.urgent { color: #b3261e; border-color: #b3261e; }
+html body.v-list .tag.no, html body.v-list .org .no { background: #00382a; color: #ffffff; }
+html body.v-list .org, html body.v-list .iv-cate, html body.v-list #poster .none .cat, html body.v-list #lv-table .lv-urgent { color: #b3261e; }
+html body.v-list .until, html body.v-list .company, html body.v-list .details, html body.v-list .qr, html body.v-list .row b, html body.v-list .body.none,
+html body.v-list #lv-table th, html body.v-list #lv-table .lv-no, html body.v-list #lv-table .lv-muted { color: #4f6a60; }
+html body.v-list .rows, html body.v-list .body { color: #00382a; }
+html body.v-list .body.none { color: #4f6a60; }
+html body.v-list .qr .box, html body.v-list .iv-qr, html body.v-list #media img { border-color: #c6dbd0; }
+html body.v-list #lv-table th, html body.v-list #lv-table td { border-bottom-color: #c6dbd0; }
+html body.v-list #foot .notice, html body.v-list #lv-foot .pill { background: #e0b04c; color: #00301f; }
+html body.v-list #dots span { background: #3d7a5f; }
+html body.v-list #dots span.on { background: #e0b04c; }
+html body.v-list #lv-foot { color: #ffffff; }
+html body.v-list #lv-head { top: 108px; }
+html body.v-list #view { transform: translate(26px, 28px) scale(0.973); }
+html body:not(.v-list), html body:not(.v-list) #stage { background: #00201f; }
+html body:not(.v-list) { color: #ffffff; }
+html body:not(.v-list) #head h1, html body:not(.v-list) #meta b, html body:not(.v-list) #lv-head h1, html body:not(.v-list) #lv-sub b, html body:not(.v-list) #iv h1, html body:not(.v-list) #iv-sub b, html body:not(.v-list) #empty { color: #ffffff; }
+html body:not(.v-list) #head h1 small, html body:not(.v-list) #meta, html body:not(.v-list) #lv-sub, html body:not(.v-list) #iv-sub { color: #b9d2c6; }
+html body:not(.v-list) #foot .sub, html body:not(.v-list) #lv-foot, html body:not(.v-list) #dots { color: #ffffff; }
+html body:not(.v-list) .card, html body:not(.v-list) #card, html body:not(.v-list) #lv-panel, html body:not(.v-list) .iv-item, html body:not(.v-list) #poster .none { background: #f7fbf8; color: #00382a; box-shadow: 0 3px 16px rgba(0,0,0,.16); }
+html body:not(.v-list) #poster img { border-color: #f7fbf8; background: #f7fbf8; box-shadow: 0 3px 16px rgba(0,0,0,.22); }
+html body:not(.v-list) .title, html body:not(.v-list) #lv-table { color: #00382a; }
+html body:not(.v-list) .tag.dday { background: #f7fbf8; color: #00382a; border-color: #00382a; }
+html body:not(.v-list) .lv-dd { color: #00382a; border-color: #00382a; }
+html body:not(.v-list) .tag.dday.urgent, html body:not(.v-list) .lv-dd.urgent { color: #b3261e; border-color: #b3261e; }
+html body:not(.v-list) .tag.no, html body:not(.v-list) .org .no { background: #00382a; color: #f7fbf8; }
+html body:not(.v-list) .org, html body:not(.v-list) .iv-cate, html body:not(.v-list) #poster .none .cat, html body:not(.v-list) #lv-table .lv-urgent { color: #b3261e; }
+html body:not(.v-list) .until, html body:not(.v-list) .company, html body:not(.v-list) .details, html body:not(.v-list) .qr, html body:not(.v-list) .row b, html body:not(.v-list) .body.none,
+html body:not(.v-list) #lv-table th, html body:not(.v-list) #lv-table .lv-no, html body:not(.v-list) #lv-table .lv-muted { color: #4f6a60; }
+html body:not(.v-list) .rows, html body:not(.v-list) .body { color: #00382a; }
+html body:not(.v-list) .body.none { color: #4f6a60; }
+html body:not(.v-list) .qr .box, html body:not(.v-list) .iv-qr, html body:not(.v-list) #media img { border-color: #c6dbd0; }
+html body:not(.v-list) #lv-table th, html body:not(.v-list) #lv-table td { border-bottom-color: #c6dbd0; }
+html body:not(.v-list) #foot .notice, html body:not(.v-list) #lv-foot .pill { background: #0c7a4d; color: #ffffff; }
+html body:not(.v-list) #dots span { background: #3d6358; }
+html body:not(.v-list) #dots span.on { background: #e0b04c; }
+html body:not(.v-list) #foot .sub, html body:not(.v-list) #dots { text-shadow: 0 0 8px #00201f, 0 0 8px #00201f, 0 0 4px #00201f; }
+html body.p-job.v-detail #view { transform: translate(23px, -23px) scale(0.976); }
+html body.p-programs.v-detail #view { transform: translate(-35px, -71px) scale(1.000); }
+html body.p-notices.v-detail #view { transform: translate(-35px, -58px) scale(1.000); }
+html body.v-iv #view { transform: translate(0px, -58px) scale(1.000); }

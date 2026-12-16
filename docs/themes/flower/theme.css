@@ -1,0 +1,59 @@
+/* 템플릿 '꽃' - tools/make_themes.py 가 만든 파일. 직접 고치지 말 것 */
+html, html body, html #stage { background: #ffffff; }
+html .deco.bg { content: url(list.jpg); }
+html body.v-detail .deco.bg, html body.v-iv .deco.bg { content: url(detail.jpg); }
+html .deco.extra { display: none; }
+/* 두 그림을 미리 읽어 두어 바뀔 때 깜빡이지 않게 */
+html body:after { content: url(list.jpg) url(detail.jpg); position: absolute; left: -9999px; top: 0; }
+html #view { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+html body.v-list, html body.v-list #stage { background: #ffffff; }
+html body.v-list { color: #5b4a1e; }
+html body.v-list #head h1, html body.v-list #meta b, html body.v-list #lv-head h1, html body.v-list #lv-sub b, html body.v-list #iv h1, html body.v-list #iv-sub b, html body.v-list #empty { color: #5b4a1e; }
+html body.v-list #head h1 small, html body.v-list #meta, html body.v-list #lv-sub, html body.v-list #iv-sub { color: #7a6a45; }
+html body.v-list #foot .sub, html body.v-list #lv-foot, html body.v-list #dots { color: #5b4a1e; }
+html body.v-list .card, html body.v-list #card, html body.v-list #lv-panel, html body.v-list .iv-item, html body.v-list #poster .none { background: #fffbee; color: #4a3d1c; box-shadow: 0 3px 16px rgba(0,0,0,.16); }
+html body.v-list #poster img { border-color: #fffbee; background: #fffbee; box-shadow: 0 3px 16px rgba(0,0,0,.22); }
+html body.v-list .title, html body.v-list #lv-table { color: #4a3d1c; }
+html body.v-list .tag.dday { background: #fffbee; color: #4a3d1c; border-color: #4a3d1c; }
+html body.v-list .lv-dd { color: #4a3d1c; border-color: #4a3d1c; }
+html body.v-list .tag.dday.urgent, html body.v-list .lv-dd.urgent { color: #b8433f; border-color: #b8433f; }
+html body.v-list .tag.no, html body.v-list .org .no { background: #4a3d1c; color: #fffbee; }
+html body.v-list .org, html body.v-list .iv-cate, html body.v-list #poster .none .cat, html body.v-list #lv-table .lv-urgent { color: #b8433f; }
+html body.v-list .until, html body.v-list .company, html body.v-list .details, html body.v-list .qr, html body.v-list .row b, html body.v-list .body.none,
+html body.v-list #lv-table th, html body.v-list #lv-table .lv-no, html body.v-list #lv-table .lv-muted { color: #7a6a45; }
+html body.v-list .rows, html body.v-list .body { color: #4a3d1c; }
+html body.v-list .body.none { color: #7a6a45; }
+html body.v-list .qr .box, html body.v-list .iv-qr, html body.v-list #media img { border-color: #eadcb0; }
+html body.v-list #lv-table th, html body.v-list #lv-table td { border-bottom-color: #eadcb0; }
+html body.v-list #foot .notice, html body.v-list #lv-foot .pill { background: #a5761c; color: #ffffff; }
+html body.v-list #dots span { background: #eadcb0; }
+html body.v-list #dots span.on { background: #a5761c; }
+
+html body.v-list #view { transform: translate(27px, 28px) scale(0.971); }
+html body:not(.v-list), html body:not(.v-list) #stage { background: #ffffff; }
+html body:not(.v-list) { color: #5b4a1e; }
+html body:not(.v-list) #head h1, html body:not(.v-list) #meta b, html body:not(.v-list) #lv-head h1, html body:not(.v-list) #lv-sub b, html body:not(.v-list) #iv h1, html body:not(.v-list) #iv-sub b, html body:not(.v-list) #empty { color: #5b4a1e; }
+html body:not(.v-list) #head h1 small, html body:not(.v-list) #meta, html body:not(.v-list) #lv-sub, html body:not(.v-list) #iv-sub { color: #7a6a45; }
+html body:not(.v-list) #foot .sub, html body:not(.v-list) #lv-foot, html body:not(.v-list) #dots { color: #5b4a1e; }
+html body:not(.v-list) .card, html body:not(.v-list) #card, html body:not(.v-list) #lv-panel, html body:not(.v-list) .iv-item, html body:not(.v-list) #poster .none { background: #fffbee; color: #4a3d1c; box-shadow: 0 3px 16px rgba(0,0,0,.16); }
+html body:not(.v-list) #poster img { border-color: #fffbee; background: #fffbee; box-shadow: 0 3px 16px rgba(0,0,0,.22); }
+html body:not(.v-list) .title, html body:not(.v-list) #lv-table { color: #4a3d1c; }
+html body:not(.v-list) .tag.dday { background: #fffbee; color: #4a3d1c; border-color: #4a3d1c; }
+html body:not(.v-list) .lv-dd { color: #4a3d1c; border-color: #4a3d1c; }
+html body:not(.v-list) .tag.dday.urgent, html body:not(.v-list) .lv-dd.urgent { color: #b8433f; border-color: #b8433f; }
+html body:not(.v-list) .tag.no, html body:not(.v-list) .org .no { background: #4a3d1c; color: #fffbee; }
+html body:not(.v-list) .org, html body:not(.v-list) .iv-cate, html body:not(.v-list) #poster .none .cat, html body:not(.v-list) #lv-table .lv-urgent { color: #b8433f; }
+html body:not(.v-list) .until, html body:not(.v-list) .company, html body:not(.v-list) .details, html body:not(.v-list) .qr, html body:not(.v-list) .row b, html body:not(.v-list) .body.none,
+html body:not(.v-list) #lv-table th, html body:not(.v-list) #lv-table .lv-no, html body:not(.v-list) #lv-table .lv-muted { color: #7a6a45; }
+html body:not(.v-list) .rows, html body:not(.v-list) .body { color: #4a3d1c; }
+html body:not(.v-list) .body.none { color: #7a6a45; }
+html body:not(.v-list) .qr .box, html body:not(.v-list) .iv-qr, html body:not(.v-list) #media img { border-color: #eadcb0; }
+html body:not(.v-list) #lv-table th, html body:not(.v-list) #lv-table td { border-bottom-color: #eadcb0; }
+html body:not(.v-list) #foot .notice, html body:not(.v-list) #lv-foot .pill { background: #a5761c; color: #ffffff; }
+html body:not(.v-list) #dots span { background: #eadcb0; }
+html body:not(.v-list) #dots span.on { background: #a5761c; }
+
+html body.p-job.v-detail #view { transform: translate(58px, 31px) scale(0.940); }
+html body.p-programs.v-detail #view { transform: translate(-100px, -36px) scale(1.000); }
+html body.p-notices.v-detail #view { transform: translate(-35px, -23px) scale(1.000); }
+html body.v-iv #view { transform: translate(0px, -23px) scale(1.000); }

@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "backup"
 FILES = ["*.py", "*.ps1", "*.bat", "*.html", "README.md", "config.json", "requirements.txt", ".env.example", ".gitignore",
          "docs/sw.js", "docs/assets/*", "docs/player/*", "docs/themes/**/*", "collect/*.py", "templates/*", "tools/*",
-         "themes_src/*", "fonts/*", "kiosk/*", "mail_report/*", "newpc/*.bat", "newpc/*.ps1", "manual/*"]
+         "themes_src/*", "템플릿 모음.pptx", "fonts/*", "kiosk/*", "mail_report/*", "newpc/*.bat", "newpc/*.ps1", "manual/*"]
 NEED = ["build.py", "login_once.py", "collect/school.py", "docs/themes/themes.json", "fonts/KoPubWorld Dotum Medium.ttf",
         "kiosk/setup_kiosk.ps1", "mail_report/Code.gs", "newpc/setup_pc.ps1", "manual/IPTV_사용매뉴얼.pdf", "manual/IPTV_설치매뉴얼.pdf"]
 BAD_NAME = re.compile(r"school_state|(^|/)\.env$|\.log$|cookie|credential|__pycache__", re.I)

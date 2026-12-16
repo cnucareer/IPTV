@@ -69,10 +69,10 @@
 </style>
 <script>
 /* 주소 뒤 ?theme=이름 이 있으면 docs/themes/이름/theme.css 로 배경과 색을 바꾼다 (새 재생기 player/ 가 붙여 준다).
-   없으면 아래 기본(크리스마스) 그대로. tools/make_themes.py 참고 */
+   없으면 아래 기본(예전 크리스마스) 그대로. tools/make_themes.py 참고 */
 (function () {
   var m = /[?&]theme=([a-z0-9_-]{1,20})(?:&|$)/.exec(location.search);
-  if (m && m[1] !== 'xmas') document.write('<link rel="stylesheet" href="../themes/' + m[1] + '/theme.css">');
+  if (m) document.write('<link rel="stylesheet" href="../themes/' + m[1] + '/theme.css">');
 })();
 </script>
 </head>
@@ -80,6 +80,7 @@
 <div id="stage">
   <img class="deco bg" src="assets/bg.jpg" style="left:0;top:0;width:1920px;height:1080px" alt="">
   <img class="deco extra" src="assets/reindeer.png" style="left:46px;top:800px;width:190px;height:234px" alt="">
+  <div id="view">
   <!--__LIST__-->
 
   <div id="poster"></div>
@@ -93,7 +94,7 @@
     <div class="notice">전남대 포털 로그인 후 QR코드로 신청</div>
     <div class="sub"><span id="legend"></span><span id="dots"></span></div>
   </div>
-</div>
+</div></div>
 <script>
 /* IE11 호환을 위해 ES5만 사용 */
 var DATA = /*__DATA__*/null;
@@ -220,6 +221,7 @@ function render() {
 /* 목록은 list_seconds, 상세는 slide_seconds 만큼 보여주고 다음 장으로 */
 function schedule(kind) {
   clearTimeout(timer);
+  document.body.className = 'p-programs v-' + kind;   /* 템플릿이 화면마다 배경과 자리를 고를 때 씀 */
   var sec = kind === 'list' ? (DATA.list_seconds || 20) : (DATA.slide_seconds || 15);
   timer = setTimeout(function () { page++; schedule(render()); }, sec * 1000);
 }
