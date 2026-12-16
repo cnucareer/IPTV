@@ -1,2 +1,4 @@
 playwright>=1.48
 qrcode>=7.4
+Pillow>=10
+fonttools>=4.50
