@@ -1,0 +1,25 @@
+/* 템플릿 '골드' - tools/make_themes.py 가 만든 파일. 직접 고치지 말 것 */
+html, html body, html #stage { background: #ffffff; }
+html body { color: #4a3a1a; }
+html .deco.bg { content: url(bg.jpg); }
+html .deco.extra { display: none; }
+html #head h1, html #meta b, html #lv-head h1, html #lv-sub b, html #iv h1, html #iv-sub b, html #empty { color: #4a3a1a; }
+html #head h1 small, html #meta, html #lv-sub, html #iv-sub { color: #756341; }
+html #foot .sub, html #lv-foot, html #dots { color: #4a3a1a; }
+html .card, html #card, html #lv-panel, html .iv-item, html #poster .none { background: #faf6ec; color: #3d3015; box-shadow: 0 3px 16px rgba(0,0,0,.16); }
+html #poster img { border-color: #faf6ec; background: #faf6ec; box-shadow: 0 3px 16px rgba(0,0,0,.22); }
+html .title, html #lv-table { color: #3d3015; }
+html .tag.dday { background: #faf6ec; color: #3d3015; border-color: #3d3015; }
+html .lv-dd { color: #3d3015; border-color: #3d3015; }
+html .tag.dday.urgent, html .lv-dd.urgent { color: #a3281c; border-color: #a3281c; }
+html .tag.no, html .org .no { background: #3d3015; color: #faf6ec; }
+html .org, html .iv-cate, html #poster .none .cat, html #lv-table .lv-urgent { color: #a3281c; }
+html .until, html .company, html .details, html .qr, html .row b, html .body.none,
+html #lv-table th, html #lv-table .lv-no, html #lv-table .lv-muted { color: #756341; }
+html .rows, html .body { color: #3d3015; }
+html .body.none { color: #756341; }
+html .qr .box, html .iv-qr, html #media img { border-color: #dccfae; }
+html #lv-table th, html #lv-table td { border-bottom-color: #dccfae; }
+html #foot .notice, html #lv-foot .pill { background: #86682c; color: #ffffff; }
+html #dots span { background: #dccfae; }
+html #dots span.on { background: #86682c; }

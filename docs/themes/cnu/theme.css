@@ -1,0 +1,25 @@
+/* 템플릿 '전남대' - tools/make_themes.py 가 만든 파일. 직접 고치지 말 것 */
+html, html body, html #stage { background: #00201f; }
+html body { color: #ffffff; }
+html .deco.bg { content: url(bg.jpg); }
+html .deco.extra { display: none; }
+html #head h1, html #meta b, html #lv-head h1, html #lv-sub b, html #iv h1, html #iv-sub b, html #empty { color: #ffffff; }
+html #head h1 small, html #meta, html #lv-sub, html #iv-sub { color: #b9d2c6; }
+html #foot .sub, html #lv-foot, html #dots { color: #ffffff; }
+html .card, html #card, html #lv-panel, html .iv-item, html #poster .none { background: #f7fbf8; color: #00382a; box-shadow: 0 3px 16px rgba(0,0,0,.16); }
+html #poster img { border-color: #f7fbf8; background: #f7fbf8; box-shadow: 0 3px 16px rgba(0,0,0,.22); }
+html .title, html #lv-table { color: #00382a; }
+html .tag.dday { background: #f7fbf8; color: #00382a; border-color: #00382a; }
+html .lv-dd { color: #00382a; border-color: #00382a; }
+html .tag.dday.urgent, html .lv-dd.urgent { color: #b3261e; border-color: #b3261e; }
+html .tag.no, html .org .no { background: #00382a; color: #f7fbf8; }
+html .org, html .iv-cate, html #poster .none .cat, html #lv-table .lv-urgent { color: #b3261e; }
+html .until, html .company, html .details, html .qr, html .row b, html .body.none,
+html #lv-table th, html #lv-table .lv-no, html #lv-table .lv-muted { color: #4f6a60; }
+html .rows, html .body { color: #00382a; }
+html .body.none { color: #4f6a60; }
+html .qr .box, html .iv-qr, html #media img { border-color: #c6dbd0; }
+html #lv-table th, html #lv-table td { border-bottom-color: #c6dbd0; }
+html #foot .notice, html #lv-foot .pill { background: #0c7a4d; color: #ffffff; }
+html #dots span { background: #3d6358; }
+html #dots span.on { background: #e0b04c; }

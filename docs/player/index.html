@@ -31,6 +31,9 @@
  *
  * 구글 시트 '재생목록' 탭의 각 줄이 하나의 콘텐츠다.
  *   화면 | 순서 | 콘텐츠 | 재생(초) | 시작일 | 종료일 | 요일 | 시간대 | 사용 | 종류 | 메모
+ * 구글 시트 '템플릿' 탭:  화면 | 템플릿   (예: 전체 | 자동,  TV1 | 봄)
+ *   채용공고·취업프로그램·공지사항 화면의 배경과 색을 고른다. 이름과 '자동' 기간은 themes/themes.json.
+ *   시험: &theme=봄 (시트 대신 이 템플릿),  &themecsv=test.csv,  &today=2027-03-01 (자동 날짜)
  * 콘텐츠: 채용공고 / 취업프로그램 / 공지사항, 또는 이미지·영상·웹페이지 주소(구글 드라이브 공유 링크, 유튜브 포함)
  */
 (function () {
@@ -81,9 +84,10 @@
     return out;
   }
 
-  function loadSheet() {
+  var gvizNo = 0;
+  function loadSheet(tab) {                 // → { cols: [머리글], data: [[칸]] }
     return new Promise(function (resolve, reject) {
-      var cb = '__gviz' + Date.now();
+      var cb = '__gviz' + Date.now() + '_' + (++gvizNo);
       var s = document.createElement('script');
       var t = setTimeout(function () { done(); reject(new Error('시간 초과')); }, 15000);
       function done() { clearTimeout(t); window[cb] = function () {}; s.remove(); }
@@ -97,11 +101,11 @@
           return (r.c || []).map(function (c, i) { return cell(c, headKey(cols[i])); });
         });
         if (!cols.some(headKey) && data.length) { cols = data.shift().map(String); }  // 머리글을 못 알아본 경우
-        resolve(toRows(cols, data));
+        resolve({ cols: cols, data: data });
       };
       s.onerror = function () { done(); reject(new Error('연결 실패')); };
       s.src = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(SHEET_ID) +
-              '/gviz/tq?headers=1&sheet=' + encodeURIComponent(CFG.SHEET_NAME || '재생목록') +
+              '/gviz/tq?headers=1&sheet=' + encodeURIComponent(tab) +
               '&tqx=responseHandler:' + cb + '&t=' + Date.now();
       document.head.appendChild(s);
     });
@@ -120,7 +124,7 @@
   function loadCsv(url) {
     return fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('CSV ' + r.status); return r.text(); })
-      .then(function (txt) { var t = parseCsv(txt.replace(/^﻿/, '')); return toRows(t[0] || [], t.slice(1)); });
+      .then(function (txt) { var t = parseCsv(txt.replace(/^﻿/, '')); return { cols: t[0] || [], data: t.slice(1) }; });
   }
 
   function parseCsv(s) {
@@ -144,11 +148,11 @@
 
   function refreshRows() {
     var label = CSV ? 'CSV ' + CSV : SHEET_ID ? '구글 시트' : 'sample.csv (시트 미설정)';
-    var job = CSV ? loadCsv(CSV) : SHEET_ID ? loadSheet() : loadCsv('sample.csv');
-    return job.then(function (r) {
+    var job = CSV ? loadCsv(CSV) : SHEET_ID ? loadSheet(CFG.SHEET_NAME || '재생목록') : loadCsv('sample.csv');
+    return job.then(function (t) { return toRows(t.cols, t.data); }).then(function (r) {
       if (!r.length && SHEET_ID && !CSV) {          // 시트가 비어 있으면 예시 목록으로
         label = 'sample.csv (시트가 비어 있음)';
-        return loadCsv('sample.csv');
+        return loadCsv('sample.csv').then(function (t) { return toRows(t.cols, t.data); });
       }
       return r;
     }).then(function (r) {
@@ -166,6 +170,68 @@
       source = '오류: ' + e.message + (rows.length ? ' → 마지막 목록 사용' : '');
       return false;
     });
+  }
+
+  /* ---------- 템플릿 고르기 ---------- */
+
+  var THEME_KEY = 'iptv-player-theme-' + SCREEN.toUpperCase();
+  var THEMES = [], themePick = '자동', themeSrc = '아직 안 읽음';
+  try { themePick = localStorage.getItem(THEME_KEY) || '자동'; THEMES = JSON.parse(localStorage.getItem('iptv-player-themes') || '[]'); } catch (e) {}
+
+  function loadThemeList() {
+    return fetch(new URL('themes/themes.json', SITE).href + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        THEMES = d.themes || [];
+        try { localStorage.setItem('iptv-player-themes', JSON.stringify(THEMES)); } catch (e) {}
+      }).catch(function () {});
+  }
+
+  function squash(v) { return String(v == null ? '' : v).replace(/\s/g, '').toUpperCase(); }
+
+  /* '템플릿' 탭에서 이 TV의 줄을 찾는다. TV 이름이 적힌 줄이 '전체' 줄보다 먼저.
+     구글은 없는 탭을 부르면 첫 번째 탭(재생목록)을 돌려주므로, 머리글로 맞는 탭인지 확인한다. */
+  function pickTheme(t) {
+    var cols = t.cols.map(squash), cT = cols.indexOf('템플릿'), cS = cols.indexOf('화면');
+    if (cT < 0 || cols.indexOf('콘텐츠') >= 0) return null;
+    var all = null, mine = null;
+    t.data.forEach(function (r) {
+      var name = String(r[cT] == null ? '' : r[cT]).trim(), s = cS < 0 || r[cS] == null ? '' : String(r[cS]).trim();
+      if (!name) return;
+      if (!s || s === '전체' || s === '모두') { if (all === null) all = name; }
+      else if (s.split(/[,\/\s]+/).some(function (x) { return squash(x) === squash(SCREEN); })) { if (mine === null) mine = name; }
+    });
+    return mine !== null ? mine : all !== null ? all : '자동';
+  }
+
+  function refreshTheme() {
+    var tcsv = qs.get('themecsv');
+    var job = tcsv ? loadCsv(tcsv) : SHEET_ID && !CSV ? loadSheet(CFG.THEME_SHEET || '템플릿') : Promise.resolve({ cols: [], data: [] });
+    return Promise.all([loadThemeList(), job.then(function (t) {
+      var p = pickTheme(t);
+      themePick = p === null ? '자동' : p;
+      themeSrc = p === null ? "'템플릿' 탭 없음" : '시트';
+      try { localStorage.setItem(THEME_KEY, themePick); } catch (e) {}
+    }).catch(function (e) { themeSrc = '시트 오류(' + e.message + ') → 마지막 선택 유지'; })]);
+  }
+
+  /* 지금 쓸 템플릿 { id, name, how }. 모르는 이름이면 '자동' */
+  function theme() {
+    var want = squash(qs.get('theme') || themePick), i, t;
+    for (i = 0; i < THEMES.length; i++) {
+      t = THEMES[i];
+      if (squash(t.name) === want || squash(t.id) === want) return { id: t.id, name: t.name, how: '직접 고름' };
+    }
+    var d = parseDate(qs.get('today')) || new Date();
+    var md = ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    var how = want === '' || want === '자동' ? '자동' : "모르는 이름 '" + (qs.get('theme') || themePick) + "' → 자동";
+    for (i = 0; i < THEMES.length; i++) {
+      t = THEMES[i];
+      if (!t.auto) continue;
+      var a = t.auto[0], b = t.auto[1];
+      if (a <= b ? md >= a && md <= b : md >= a || md <= b) return { id: t.id, name: t.name, how: how };   // 해를 넘기는 기간도
+    }
+    return { id: 'xmas', name: '기본', how: how };
   }
 
   /* ---------- 일정 판단 ---------- */
@@ -259,7 +325,7 @@
       // 사이트 첫 주소(…/IPTV/, 예전 …/CNUCAREER_iptv1/)는 채용공고 (2026-12-03에 job/으로 옮기기 전 주소)
       sites.forEach(function (s) { if (bare === norm(s)) b = 'jobs'; });
     }
-    if (b) { it.kind = 'page'; it.builtin = BUILTIN[b]; it.url = new URL(BUILTIN[b].url, SITE).href; it.label = BUILTIN[b].name; return it; }
+    if (b) { it.kind = 'page'; it.builtin = BUILTIN[b]; it.url = new URL(BUILTIN[b].url, SITE).href + '?theme=' + theme().id; it.label = BUILTIN[b].name; return it; }
 
     var url = new URL(c, SITE).href;
     var drive = c.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/);
@@ -423,6 +489,8 @@
     setInterval(function () {
       var now = new Date(), list = activeRows(now), lines = [];
       lines.push('화면 ' + SCREEN + '  ·  재생목록: ' + source);
+      var th = theme();
+      lines.push('템플릿: ' + th.name + ' (' + th.how + ')  ·  ' + themeSrc);
       lines.push('목록 갱신: ' + (loadedAt ? Math.round((Date.now() - loadedAt) / 60000) + '분 전' : '없음') +
                  '  ·  지금 시간에 해당하는 항목 ' + list.length + '개 (전체 ' + rows.length + '줄)');
       if (cur) lines.push('▶ ' + cur.item.label + ' (' + cur.item.kind + ')  남은 ' +
@@ -439,12 +507,14 @@
   }
   if (DEBUG) debug();
 
-  refreshRows().then(function (ok) {
+  function refreshAll() { return Promise.all([refreshRows(), refreshTheme()]).then(function (r) { return r[0]; }); }
+
+  refreshAll().then(function (ok) {
     next();
-    setInterval(refreshRows, (CFG.REFRESH_MINUTES || 5) * 60000);
+    setInterval(refreshAll, (CFG.REFRESH_MINUTES || 5) * 60000);
     if (!ok) {                                          // 부팅 직후 인터넷이 늦게 붙는 경우: 1분마다 재시도
       var retry = setInterval(function () {
-        refreshRows().then(function (ok2) { if (ok2) clearInterval(retry); });
+        refreshAll().then(function (ok2) { if (ok2) clearInterval(retry); });
       }, 60000);
     }
   });

@@ -76,11 +76,19 @@
   .iv-cate { display: block; font-size: 22px; line-height: 30px; color: #ae0f14; }
   #empty { display: none; position: absolute; left: 0; right: 0; top: 480px; font-size: 52px; text-align: center; color: #fddebc; }
 </style>
+<script>
+/* 주소 뒤 ?theme=이름 이 있으면 docs/themes/이름/theme.css 로 배경과 색을 바꾼다 (새 재생기 player/ 가 붙여 준다).
+   없으면 아래 기본(크리스마스) 그대로. tools/make_themes.py 참고 */
+(function () {
+  var m = /[?&]theme=([a-z0-9_-]{1,20})(?:&|$)/.exec(location.search);
+  if (m && m[1] !== 'xmas') document.write('<link rel="stylesheet" href="../themes/' + m[1] + '/theme.css">');
+})();
+</script>
 </head>
 <body>
 <div id="stage">
-  <img class="deco" src="assets/bg.jpg" style="left:0;top:0;width:1920px;height:1080px" alt="">
-  <img class="deco" src="assets/reindeer.png" style="left:46px;top:800px;width:190px;height:234px" alt="">
+  <img class="deco bg" src="assets/bg.jpg" style="left:0;top:0;width:1920px;height:1080px" alt="">
+  <img class="deco extra" src="assets/reindeer.png" style="left:46px;top:800px;width:190px;height:234px" alt="">
   <!--__LIST__-->
 
   <div id="head">

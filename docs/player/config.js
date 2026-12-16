@@ -5,12 +5,14 @@
  *   시트는 [공유] → "링크가 있는 모든 사용자 · 뷰어" 로 열어 두어야 TV가 읽을 수 있다.
  *   비워 두면 같은 폴더의 sample.csv 를 재생목록으로 쓴다.
  * SHEET_NAME: 시트 아래쪽 탭 이름.
+ * THEME_SHEET: 템플릿(배경·색)을 고르는 탭 이름. 탭이 없으면 날짜에 맞는 계절 템플릿.
  * REFRESH_MINUTES: 시트를 다시 읽는 간격(분). 시트를 고치면 이 시간 안에 TV에 반영된다.
  * FALLBACK: 재생할 항목이 하나도 없을 때 띄울 화면.
  */
 window.PLAYER_CONFIG = {
   SHEET_ID: '1wpo30bBgbuQ_glYDtv_XdKQkLmQ3U9XRHCLSneBN-L4',
   SHEET_NAME: '재생목록',
+  THEME_SHEET: '템플릿',
   REFRESH_MINUTES: 5,
   FALLBACK: '채용공고'
 };
